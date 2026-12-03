@@ -15,18 +15,23 @@ class Icon8Glyph extends StatelessWidget {
   final Color color;
   final IconData fallback;
 
-  String get _hex => color.toARGB32().toRadixString(16).substring(2).toUpperCase();
+  int get _argb => color.toARGB32();
+  String get _hex => _argb.toRadixString(16).substring(2).toUpperCase();
 
   @override
   Widget build(BuildContext context) {
     final url = 'https://img.icons8.com/ios/100/$_hex/$name.png';
-    return Image.network(
-      url,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      errorBuilder: (context, error, stackTrace) => Icon(fallback, size: size, color: color),
+    final opacity = ((_argb >> 24) & 0xFF) / 255;
+    return Opacity(
+      opacity: opacity,
+      child: Image.network(
+        url,
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (context, error, stackTrace) => Icon(fallback, size: size, color: color.withValues(alpha: 1)),
+      ),
     );
   }
 }
