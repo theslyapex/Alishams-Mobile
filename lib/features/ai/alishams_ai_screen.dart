@@ -210,11 +210,18 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
           if (raw.isEmpty || raw == '[DONE]') continue;
           try {
             final item = jsonDecode(raw);
-            final delta = item is Map
-                ? (item['choices'] is List && (item['choices'] as List).isNotEmpty
-                    ? ((item['choices'][0] as Map)['delta'] as Map?)?['content']
-                    : item['delta'] ?? item['response'])
-                : null;
+            dynamic delta;
+            if (item is Map) {
+              final choices = item['choices'];
+              if (choices is List && choices.isNotEmpty) {
+                final choice = choices.first;
+                final choiceDelta = choice is Map ? choice['delta'] : null;
+                delta = choiceDelta is Map ? choiceDelta['content'] : choiceDelta;
+              }
+              final rawDelta = item['delta'];
+              delta ??= rawDelta is Map ? rawDelta['content'] : rawDelta;
+              delta ??= item['response'];
+            }
             if (delta is String && delta.isNotEmpty) {
               answer.write(delta);
               if (mounted) {
