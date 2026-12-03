@@ -192,6 +192,8 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
     try {
       final request = await _http.postUrl(Uri.parse(_aiEndpoint));
       request.headers.contentType = ContentType.json;
+      request.headers.set('Origin', 'https://alishams.ir');
+      request.headers.set(HttpHeaders.acceptHeader, 'text/event-stream, application/json');
       request.add(utf8.encode(jsonEncode({
         'message': message,
         'history': _history,
