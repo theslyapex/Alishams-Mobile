@@ -214,7 +214,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     for (final item in _asMaps(data['bazaarPurchases'])) {
       rows.add({
         'title': 'خرید درون‌برنامه‌ای بلدی؟ · ${_fa(item['coins'])} سکه',
-        'amount': 0,
+        'amount': null,
         'status': item['status'] ?? 'credited',
         'date': item['credited_at'] ?? item['created_at'],
         'detail': 'بازار · ${item['product_id'] ?? 'بسته سکه'}',
@@ -411,7 +411,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       const SizedBox(height: 18),
       _sectionHeader('تراکنش‌ها', '${_fa(_items.length)} مورد'),
       if (_items.isEmpty) _empty('هنوز تراکنش یا درخواست مالی برای این حساب ثبت نشده است.', c),
-      ..._items.map((item) => _recordCard(c, item['title']?.toString() ?? 'تراکنش', item['detail']?.toString() ?? '', '${_fa(item['amount'])} تومان', _status(item['status']), _date(item['date']))),
+      ..._items.map((item) => _recordCard(c, item['title']?.toString() ?? 'تراکنش', item['detail']?.toString() ?? '', item['amount'] == null ? '' : '${_fa(item['amount'])} تومان', _status(item['status']), _date(item['date']))),
       const SizedBox(height: 16),
       _actionButton(c, 'خرید سکه و الماس بلدی؟', () => _openWeb('فروشگاه بلدی؟', 'game-coins.html')),
       _actionButton(c, 'خرید CP کالاف دیوتی موبایل', () => _openWeb('فروشگاه CP', 'codm-cp.html')),
