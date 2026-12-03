@@ -17,6 +17,7 @@ import '../club/club_screen.dart';
 import '../projects/projects_screen.dart';
 import '../notifications/notifications_screen.dart';
 import 'security_settings_screen.dart';
+import 'account_modules_screen.dart';
 import 'terms_conditions_screen.dart';
 import '../support/support_center_screen.dart';
 import '../orders/orders_screen.dart';
@@ -166,6 +167,28 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     _menuTile(context, c, Icons.receipt_long_rounded, 'سفارش‌های من', 'مشاهده وضعیت، پیشنهاد مالی و روند سفارش‌ها', onTap: () { if (user == null) { _message(context, 'ابتدا وارد حساب شوید.'); } else { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())); } }),
                     const SizedBox(height: 9),
                     _menuTile(context, c, Icons.folder_copy_outlined, 'پروژه‌ها و پرداخت‌ها', 'پیگیری پروژه‌ها، مشاهده مانده و ارسال رسید پرداخت', onTap: () { if (user == null) { _message(context, 'ابتدا وارد حساب شوید.'); } else { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProjectsScreen())); } }, accent: c.tertiary),
+                    const SizedBox(height: 24),
+                    _sectionTitle(context, 'امکانات و سوابق حساب'),
+                    const SizedBox(height: 10),
+                    _menuTile(context, c, Icons.account_balance_wallet_outlined, 'امور مالی و تراکنش‌ها', 'پرداخت‌ها، فاکتورها و خریدهای دیجیتال', onTap: () => _openAccountModule(context, user, 'finance')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.folder_open_outlined, 'اسناد و مدارک', 'فایل‌ها و رسیدهای مرتبط با پروژه‌ها', onTap: () => _openAccountModule(context, user, 'documents')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.web_asset_outlined, 'قالب‌های وب‌سایت', 'پروژه‌های ذخیره‌شده در سایت‌ساز', onTap: () => _openAccountModule(context, user, 'siteBuilder')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.key_outlined, 'کدها و کلیدهای پیگیری', 'کدهای اختصاصی سفارش‌ها و پروژه‌ها', onTap: () => _openAccountModule(context, user, 'credentials')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.group_add_outlined, 'دعوت دوستان', 'کد دعوت، آمار دعوت‌ها و پاداش‌ها', onTap: () => _openAccountModule(context, user, 'referrals')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.language_rounded, 'نگهداری وب‌سایت', 'وضعیت اشتراک و سوابق خدمات نگهداری', onTap: () => _openAccountModule(context, user, 'websiteCare')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.local_activity_outlined, 'تخفیفات گردونه', 'کدهای جایزه و مهلت استفاده', onTap: () => _openAccountModule(context, user, 'wheel')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.timeline_rounded, 'فعالیت حساب', 'رویدادهای سفارش‌ها، پروژه‌ها و پرداخت‌ها', onTap: () => _openAccountModule(context, user, 'activity')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.sports_esports_outlined, 'آمار بازی بلدی؟', 'موجودی سکه، مرحله‌ها و نشست‌های بازی', onTap: () => _openAccountModule(context, user, 'baladi')),
+                    const SizedBox(height: 9),
+                    _menuTile(context, c, Icons.smart_toy_outlined, 'تاریخچه Alishams AI', 'مکالمات ذخیره‌شده و ادامه گفت‌وگو', onTap: () => _openAccountModule(context, user, 'aiHistory'), accent: c.secondary),
                     const SizedBox(height: 24),
                     _sectionTitle(context, 'تنظیمات و پشتیبانی'),
                     const SizedBox(height: 10),
@@ -342,6 +365,16 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
       ref.read(authProvider.notifier).signOut();
       context.go('/sign-in');
     }
+  }
+
+  void _openAccountModule(BuildContext context, dynamic user, String section) {
+    if (user == null) {
+      _message(context, 'ابتدا وارد حساب شوید.');
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => AccountModulesScreen(section: section),
+    ));
   }
 
   void _message(BuildContext context, String message) {
