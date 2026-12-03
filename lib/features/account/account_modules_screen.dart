@@ -568,12 +568,22 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
   List<Widget> _baladiContent(AppColors c) {
     final profile = _data['profile'] is Map ? Map<String, dynamic>.from(_data['profile']) : <String, dynamic>{};
     final coinHistory = _asMaps(_data['coin_history']);
+    final totalSeconds = int.tryParse((profile['total_play_seconds'] ?? 0).toString()) ?? 0;
+    final totalHours = totalSeconds ~/ 3600;
+    final totalMinutes = (totalSeconds % 3600) ~/ 60;
+    final totalDuration = totalHours > 0
+        ? '${_fa(totalHours)} ساعت و ${_fa(totalMinutes)} دقیقه'
+        : '${_fa(totalMinutes)} دقیقه';
     final stats = [
       ['موجودی سکه', '${_fa(profile['coins'])}'],
       ['مرحله فعلی', _fa(profile['current_level'])],
       ['مراحل تکمیل‌شده', _fa(profile['levels_completed'])],
       ['کلمات پیدا‌شده', _fa(profile['words_found'])],
+      ['واژه‌های اضافه', _fa(profile['bonus_words_found'])],
+      ['راهنماهای مصرف‌شده', _fa(profile['hints_used'])],
       ['دفعات بازی', _fa(profile['sessions_count'])],
+      ['زمان کل بازی', totalDuration],
+      ['آخرین بازی', profile['last_played_at'] == null ? 'هنوز بازی نکرده‌ای' : _date(profile['last_played_at'])],
     ];
     return [
       _heroCard(c, 'آمار بازی بلدی؟', 'نمایی از وضعیت بازی و رویدادهای حساب متصل به این کاربر'),
