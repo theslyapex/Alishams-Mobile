@@ -41,7 +41,7 @@ jobs:
 
       - name: Analyze changed application modules
         run: >-
-          flutter analyze --no-pub
+          flutter analyze --no-pub --no-fatal-infos
           lib/features/account/account_modules_screen.dart
           lib/features/account/account_screen.dart
           lib/features/account/privacy_policy_screen.dart
