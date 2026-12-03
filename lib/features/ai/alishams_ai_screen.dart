@@ -9,7 +9,9 @@ import '../../theme/app_colors.dart';
 import '../../widgets/icon8_glyph.dart';
 
 class AlishamsAiScreen extends StatefulWidget {
-  const AlishamsAiScreen({super.key});
+  const AlishamsAiScreen({super.key, this.conversationId});
+
+  final String? conversationId;
 
   @override
   State<AlishamsAiScreen> createState() => _AlishamsAiScreenState();
@@ -79,13 +81,20 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
       return;
     }
     try {
-      final latest = await _supabase
-          .from('ai_conversations')
-          .select('id')
-          .eq('user_id', user.id)
-          .order('last_message_at', ascending: false)
-          .limit(1)
-          .maybeSingle();
+      final latest = widget.conversationId == null
+          ? await _supabase
+              .from('ai_conversations')
+              .select('id')
+              .eq('user_id', user.id)
+              .order('last_message_at', ascending: false)
+              .limit(1)
+              .maybeSingle()
+          : await _supabase
+              .from('ai_conversations')
+              .select('id')
+              .eq('user_id', user.id)
+              .eq('id', widget.conversationId!)
+              .maybeSingle();
       final id = latest?['id']?.toString();
       if (id == null || id.isEmpty) return;
       final rows = await _supabase
