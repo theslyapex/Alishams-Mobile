@@ -82,6 +82,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
               'این متن توضیح عمومی درباره عملکرد اپلیکیشن است و جایگزین توافق‌ها یا الزامات قانونی اختصاصی هر خدمت نیست.',
               style: TextStyle(color: c.muted, fontSize: 10, height: 1.8),
             ),
+            const SizedBox(height: 8),
+            Text(
+              'آخرین بازنگری: ۱۳ آذر ۱۴۰۵',
+              style: TextStyle(color: c.muted, fontSize: 10),
+            ),
           ],
         ),
       ),
