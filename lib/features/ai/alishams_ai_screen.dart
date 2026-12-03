@@ -65,7 +65,12 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
     } catch (_) {
       // If the status service is unavailable, let the AI endpoint decide.
     } finally {
-      if (mounted) setState(() => _vpnChecking = false);
+      if (mounted) {
+        setState(() {
+          _vpnChecking = false;
+          if (_notice == 'در حال بررسی وضعیت اتصال…') _notice = null;
+        });
+      }
     }
   }
 
