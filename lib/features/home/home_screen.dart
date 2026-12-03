@@ -22,6 +22,8 @@ import '../support/support_center_screen.dart';
 import '../community/community_chat_screen.dart';
 import '../avangaar/avangaar_screen.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/icon8_glyph.dart';
+import '../explore/studio_explore_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -48,6 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final pages = [
       _homeContent(context, c, userName, ref, currentUser?.id),
       const ServicesScreen(),
+      const StudioExploreScreen(),
       const OrdersScreen(),
       const AccountScreen(),
     ];
@@ -64,11 +67,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             backgroundColor: Colors.transparent,
             indicatorColor: c.primary.withValues(alpha: 0.28),
             onDestinationSelected: (index) => setState(() => _tab = index),
-            destinations: List.generate(4, (i) => NavigationDestination(
-              icon: SvgPicture.asset(_navAssets[i], width: 22, height: 22, colorFilter: ColorFilter.mode(c.muted, BlendMode.srcIn)),
-              selectedIcon: SvgPicture.asset(_navAssets[i], width: 22, height: 22, colorFilter: ColorFilter.mode(c.secondary, BlendMode.srcIn)),
-              label: ['خانه', 'خدمات', 'سفارش‌ها', 'حساب من'][i],
-            )),
+            destinations: List.generate(5, (i) {
+              if (i == 2) {
+                return NavigationDestination(
+                  icon: Icon8Glyph(name: 'toolbox', size: 22, color: c.muted, fallback: Icons.widgets_outlined),
+                  selectedIcon: Icon8Glyph(name: 'toolbox', size: 22, color: c.secondary, fallback: Icons.widgets_rounded),
+                  label: 'امکانات',
+                );
+              }
+              final assetIndex = i < 2 ? i : i - 1;
+              return NavigationDestination(
+                icon: SvgPicture.asset(_navAssets[assetIndex], width: 22, height: 22, colorFilter: ColorFilter.mode(c.muted, BlendMode.srcIn)),
+                selectedIcon: SvgPicture.asset(_navAssets[assetIndex], width: 22, height: 22, colorFilter: ColorFilter.mode(c.secondary, BlendMode.srcIn)),
+                label: ['خانه', 'خدمات', 'امکانات', 'سفارش‌ها', 'حساب من'][i],
+              );
+            }),
           ),
         ),
       ),
