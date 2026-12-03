@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import 'order_create_screen.dart';
 import 'website_design_screen.dart';
@@ -9,6 +8,7 @@ import 'smart_estimate_card.dart';
 
 import '../../assets/app_assets.dart';
 import '../../theme/app_colors.dart';
+import '../web/in_app_web_screen.dart';
 
 class ServicesScreen extends StatelessWidget {
   const ServicesScreen({super.key});
@@ -409,11 +409,10 @@ class ServicesScreen extends StatelessWidget {
                   width: double.infinity,
                   child: FilledButton.icon(
                     onPressed: item.isActive
-                        ? () async {
-                            final uri = Uri.parse(item.url);
-                            if (await canLaunchUrl(uri)) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            }
+                        ? () {
+                            Navigator.of(context).push(MaterialPageRoute(
+                              builder: (_) => InAppWebScreen(title: item.title, url: item.url),
+                            ));
                           }
                         : null,
                     icon: const Icon(Icons.open_in_new_rounded),
