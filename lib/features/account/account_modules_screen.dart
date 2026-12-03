@@ -74,7 +74,9 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
           break;
         case 'wheel':
           _data = await _invoke('lucky-wheel', {'action': 'history'});
-          _items = _asMaps(_data['spins']).where((item) => item['discount_code'] != null).toList();
+          _items = _asMaps(_data['history'] ?? _data['spins'] ?? _data['recent_spins'] ?? _data['discounts'])
+              .where((item) => item['discount_code'] != null)
+              .toList();
           break;
         case 'baladi':
           _data = await _invoke('baladi-game', {'action': 'summary'});
@@ -573,7 +575,13 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
   List<Widget> _wheelContent(AppColors c) => [
         _heroCard(c, 'کدهای تخفیف گردونه', 'کدهای اختصاصی حساب، مهلت استفاده و وضعیت هر جایزه'),
         const SizedBox(height: 14),
-        if (_items.isEmpty) _empty('هنوز کد تخفیفی از گردونه دریافت نکرده‌ای.', c),
+        Row(children: [
+          Expanded(child: _metric(c, 'چرخش مصرف‌شده', _fa(_data['spins_used']), c.secondary)),
+          const SizedBox(width: 10),
+          Expanded(child: _metric(c, 'سهمیه چرخش', _fa(_data['spins_limit']), const Color(0xFFB8F36B))),
+        ]),
+        const SizedBox(height: 14),
+        if (_items.isEmpty) _empty('در حال حاضر کد تخفیف قابل نمایشی برای این حساب برنگشته است. وضعیت سهمیه چرخش در بالا نمایش داده می‌شود.', c),
         ..._items.map((item) {
           final created = DateTime.tryParse((item['created_at'] ?? '').toString());
           final expiry = created?.add(const Duration(days: 7));
