@@ -50,7 +50,9 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
           },
           onNavigationRequest: (request) {
             final uri = Uri.tryParse(request.url);
-            if (uri == null) return NavigationDecision.prevent;
+            if (uri == null) {
+              return NavigationDecision.prevent;
+            }
             if (uri.scheme == 'http' || uri.scheme == 'https') {
               // Keep website pages, sign-in redirects and payment return URLs
               // inside the application instead of sending users to a browser.
