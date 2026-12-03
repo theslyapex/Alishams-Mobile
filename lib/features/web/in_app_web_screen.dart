@@ -43,7 +43,7 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
           onPageFinished: (_) {
             if (mounted) setState(() => _progress = 100);
             _controller.runJavaScript(
-              "document.querySelectorAll('a[target=\\\"_blank\\\"]').forEach(function(link){link.removeAttribute('target');});"
+              "document.querySelectorAll('a[target=_blank]').forEach(function(link){link.removeAttribute('target');});"
               "window.open=function(url){if(url){window.location.href=url;}return window;};",
             ).catchError((_) {});
           },
