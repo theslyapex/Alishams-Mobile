@@ -573,15 +573,21 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     final totalMinutes = (totalSeconds % 3600) ~/ 60;
     final totalDuration = totalHours > 0
         ? '${_fa(totalHours)} ساعت و ${_fa(totalMinutes)} دقیقه'
-        : '${_fa(totalMinutes)} دقیقه';
+        : totalSeconds > 0 && totalMinutes == 0
+            ? 'کمتر از یک دقیقه'
+            : '${_fa(totalMinutes)} دقیقه';
     final stats = [
       ['موجودی سکه', '${_fa(profile['coins'])}'],
+      ['موجودی الماس', _fa(profile['diamonds'])],
       ['مرحله فعلی', _fa(profile['current_level'])],
       ['مراحل تکمیل‌شده', _fa(profile['levels_completed'])],
       ['کلمات پیدا‌شده', _fa(profile['words_found'])],
       ['واژه‌های اضافه', _fa(profile['bonus_words_found'])],
       ['راهنماهای مصرف‌شده', _fa(profile['hints_used'])],
       ['دفعات بازی', _fa(profile['sessions_count'])],
+      ['بردها', _fa(profile['wins'])],
+      ['باخت‌ها', _fa(profile['losses'])],
+      ['روزهای ورود متوالی', _fa(profile['daily_streak'])],
       ['زمان کل بازی', totalDuration],
       ['آخرین بازی', profile['last_played_at'] == null ? 'هنوز بازی نکرده‌ای' : _date(profile['last_played_at'])],
     ];
