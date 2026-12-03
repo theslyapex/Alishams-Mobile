@@ -33,17 +33,23 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onProgress: (progress) {
-            if (mounted) setState(() => _progress = progress);
+            if (mounted) {
+              setState(() => _progress = progress);
+            }
           },
           onPageStarted: (_) {
-            if (mounted) setState(() {
-              _hasError = false;
-              _progress = 0;
-            });
+            if (mounted) {
+              setState(() {
+                _hasError = false;
+                _progress = 0;
+              });
+            }
             _refreshCanGoBack();
           },
           onPageFinished: (_) {
-            if (mounted) setState(() => _progress = 100);
+            if (mounted) {
+              setState(() => _progress = 100);
+            }
             _controller.runJavaScript(
               "document.querySelectorAll('a[target=_blank]').forEach(function(link){link.removeAttribute('target');});"
               "window.open=function(url){if(url){window.location.href=url;}return window;};",
