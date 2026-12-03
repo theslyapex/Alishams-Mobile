@@ -98,7 +98,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
           if (user == null) throw Exception('برای مشاهده پروژه‌های سایت‌ساز وارد حساب کاربری شو.');
           final rows = await _client
               .from('site_builder_projects')
-              .select('id,title,category,status,current_version,updated_at')
+              .select('id,title,category,current_version,updated_at')
               .eq('user_id', user.id)
               .order('updated_at', ascending: false)
               .limit(50);
@@ -697,7 +697,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
               item['title']?.toString() ?? 'وب‌سایت ذخیره‌شده',
               '${item['category'] ?? 'بدون دسته‌بندی'} · نسخه ${_fa(item['current_version'])}',
               '',
-              _status(item['status']),
+              'ذخیره‌شده',
               _date(item['updated_at']),
             )),
         const SizedBox(height: 8),
