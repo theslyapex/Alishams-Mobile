@@ -151,7 +151,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 26),
             InkWell(
-              onTap: () => setState(() => _tab = 2),
+              onTap: () => setState(() => _tab = 3),
               borderRadius: BorderRadius.circular(18),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
