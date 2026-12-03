@@ -19,6 +19,10 @@ on:
       - 'pubspec.yaml'
       - 'pubspec.lock'
 
+concurrency:
+  group: alishams-mobile-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
