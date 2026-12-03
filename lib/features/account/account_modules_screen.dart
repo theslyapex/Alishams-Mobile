@@ -501,10 +501,9 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
               '',
               _status(item['status']),
               _date(item['updated_at']),
-              onTap: () => _openWeb('ویرایش وب‌سایت', 'site-builder.html?project=${Uri.encodeComponent(item['id'].toString())}'),
             )),
-        const SizedBox(height: 10),
-        _actionButton(c, 'ساخت وب‌سایت جدید', () => _openWeb('سایت‌ساز علی‌شمس', 'site-builder.html')),
+        const SizedBox(height: 8),
+        _empty('برای ادامه ویرایش پروژه‌های حساب، اتصال امن نشست وب‌سایت به اپلیکیشن باید فعال شود. تا پیش از تکمیل این اتصال، اطلاعات پروژه‌ها فقط به‌صورت خواندنی نمایش داده می‌شوند.', c),
       ];
 
   Widget _heroCard(AppColors c, String title, String subtitle) => Container(
