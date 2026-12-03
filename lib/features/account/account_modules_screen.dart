@@ -269,10 +269,15 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     final raw = (value ?? '').toString().toLowerCase();
     return {
       'paid': 'پرداخت تأییدشده',
+      'paid_review': 'پرداخت تأیید شده، در انتظار تطبیق',
+      'sandbox_paid': 'پرداخت آزمایشی',
+      'test_paid': 'پرداخت آزمایشی',
+      'verification_pending': 'در انتظار تأیید پرداخت',
       'confirmed': 'تأییدشده',
       'verified': 'تأییدشده',
       'approved': 'تأییدشده',
       'credited': 'اعتبار واریزشده',
+      'consumed': 'خرید تکمیل‌شده',
       'consumed': 'تکمیل‌شده',
       'pending': 'در انتظار بررسی',
       'reviewing': 'در حال بررسی',
