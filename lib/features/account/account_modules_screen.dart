@@ -47,7 +47,11 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
   }
 
   Future<Map<String, dynamic>> _invoke(String function, Map<String, dynamic> body) async {
-    final response = await _client.functions.invoke(function, body: body);
+    final response = await _client.functions.invoke(
+      function,
+      headers: {'Origin': 'https://alishams.ir'},
+      body: body,
+    );
     final data = response.data;
     if (response.status < 200 || response.status >= 300 || data is! Map || data['ok'] != true) {
       throw Exception(data is Map ? (data['error'] ?? 'دریافت اطلاعات انجام نشد.').toString() : 'پاسخ سرویس معتبر نیست.');
@@ -100,6 +104,23 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
           break;
         default:
           _data = await _invoke('customer-account', {'action': 'dashboard'});
+          if (widget.section == 'finance' || widget.section == 'activity') {
+            try {
+              _data['plus'] = await _invoke('plus-membership', {'action': 'status'});
+            } catch (_) {}
+            try {
+              final paymentData = await _invoke('bale-payment', {'action': 'list'});
+              _data['paymentIntents'] = paymentData['intents'] ?? [];
+            } catch (_) {
+              _data['paymentIntents'] = [];
+            }
+            try {
+              final careData = await _invoke('website-care-subscriptions', {'action': 'mine'});
+              _data['websiteCareSubscriptions'] = careData['subscriptions'] ?? [];
+            } catch (_) {
+              _data['websiteCareSubscriptions'] = [];
+            }
+          }
           switch (widget.section) {
             case 'documents':
               _items = _asMaps(_data['projectFiles']);
@@ -445,7 +466,13 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         final detail = [project, item['description'], _date(item['created_at'])].where((x) => x != null && x.toString().isNotEmpty).join(' · ');
         final url = (item['download_url'] ?? item['public_url'] ?? item['external_url'] ?? item['url'])?.toString();
         final fileId = item['id']?.toString();
-        return _recordCard(c, title.toString(), detail, item['file_size'] == null ? '' : '${_fa(item['file_size'])} بایت', item['file_type']?.toString() ?? 'سند', _date(item['created_at']), onTap: url != null ? () => _openUrl(url) : fileId == null ? null : () => _downloadProjectFile(fileId));
+        final canDownload = item['file_type'] == null || item['file_type'] == 'upload';
+        final action = url != null && url.isNotEmpty
+            ? () => _openUrl(url)
+            : canDownload && fileId != null
+                ? () => _downloadProjectFile(fileId)
+                : null;
+        return _recordCard(c, title.toString(), detail, item['file_size'] == null ? '' : '${_fa(item['file_size'])} بایت', item['file_type']?.toString() ?? 'سند', _date(item['created_at']), onTap: action);
       }),
     ];
   }
