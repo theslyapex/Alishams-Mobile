@@ -22,6 +22,7 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
   late final WebViewController _controller;
   int _progress = 0;
   bool _hasError = false;
+  bool _canGoBack = false;
 
   @override
   void initState() {
@@ -39,6 +40,7 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
               _hasError = false;
               _progress = 0;
             });
+            _refreshCanGoBack();
           },
           onPageFinished: (_) {
             if (mounted) setState(() => _progress = 100);
@@ -46,7 +48,9 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
               "document.querySelectorAll('a[target=_blank]').forEach(function(link){link.removeAttribute('target');});"
               "window.open=function(url){if(url){window.location.href=url;}return window;};",
             ).catchError((_) {});
+            _refreshCanGoBack();
           },
+          onUrlChange: (_) => _refreshCanGoBack(),
           onWebResourceError: (error) {
             if (error.isForMainFrame == true && mounted) {
               setState(() => _hasError = true);
@@ -72,11 +76,20 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
       ..loadRequest(Uri.parse(widget.url));
   }
 
+  Future<void> _refreshCanGoBack() async {
+    try {
+      final canGoBack = await _controller.canGoBack();
+      if (mounted && canGoBack != _canGoBack) {
+        setState(() => _canGoBack = canGoBack);
+      }
+    } catch (_) {}
+  }
+
   Future<void> _goBack() async {
     if (await _controller.canGoBack()) {
       await _controller.goBack();
     } else if (mounted) {
-      Navigator.of(context).maybePop();
+      Navigator.of(context).pop();
     }
   }
 
@@ -92,7 +105,7 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
     return PopScope(
-      canPop: false,
+      canPop: !_canGoBack,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _goBack();
       },
