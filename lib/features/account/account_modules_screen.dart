@@ -502,6 +502,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
 
   List<Widget> _baladiContent(AppColors c) {
     final profile = _data['profile'] is Map ? Map<String, dynamic>.from(_data['profile']) : <String, dynamic>{};
+    final coinHistory = _asMaps(_data['coin_history']);
     final stats = [
       ['موجودی سکه', '${_fa(profile['coins'])}'],
       ['مرحله فعلی', _fa(profile['current_level'])],
@@ -525,6 +526,23 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       _sectionHeader('نشست‌های بازی', '${_fa(_items.length)} مورد'),
       if (_items.isEmpty) _empty('هنوز نشست بازی ثبت نشده است.', c),
       ..._items.map((item) => _recordCard(c, 'نشست بازی', 'مرحله ${_fa(item['start_level'])} تا ${_fa(item['end_level'])}', '', item['ended_at'] == null ? 'باز' : 'پایان‌یافته', _date(item['started_at']))),
+      const SizedBox(height: 16),
+      _sectionHeader('تاریخچه سکه‌ها', '${_fa(coinHistory.length)} رویداد'),
+      if (coinHistory.isEmpty) _empty('هنوز رویدادی برای موجودی سکه ثبت نشده است.', c),
+      ...coinHistory.map((item) {
+        final type = item['event_type']?.toString() ?? '';
+        final title = {
+          'level_completed': 'پاداش تکمیل مرحله',
+          'hint_used': 'مصرف راهنما',
+          'hint_clue_used': 'مصرف راهنمای مرحله',
+          'daily_streak_reward': 'پاداش ورود متوالی',
+          'bonus_word_found': 'پاداش واژه اضافه',
+          'word_found': 'کشف واژه',
+        }[type] ?? 'تغییر موجودی سکه';
+        final delta = num.tryParse((item['coin_delta'] ?? 0).toString()) ?? 0;
+        final amount = '${delta > 0 ? '+' : ''}${_fa(delta)} سکه';
+        return _recordCard(c, title, item['level_number'] == null ? '' : 'مرحله ${_fa(item['level_number'])}', amount, delta >= 0 ? 'افزایش موجودی' : 'کاهش موجودی', _date(item['created_at']));
+      }),
       const SizedBox(height: 12),
       _actionButton(c, 'خرید سکه و الماس', () => _openWeb('فروشگاه سکه بلدی؟', 'game-coins.html')),
     ];
