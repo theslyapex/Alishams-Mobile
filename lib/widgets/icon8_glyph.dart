@@ -15,7 +15,7 @@ class Icon8Glyph extends StatelessWidget {
   final Color color;
   final IconData fallback;
 
-  String get _hex => color.value.toRadixString(16).substring(2).toUpperCase();
+  String get _hex => color.toARGB32().toRadixString(16).substring(2).toUpperCase();
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +26,7 @@ class Icon8Glyph extends StatelessWidget {
       height: size,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
-      errorBuilder: (_, __, ___) => Icon(fallback, size: size, color: color),
+      errorBuilder: (context, error, stackTrace) => Icon(fallback, size: size, color: color),
     );
   }
 }
