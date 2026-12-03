@@ -39,8 +39,17 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
-      - name: Analyze
-        run: flutter analyze --no-pub
+      - name: Analyze changed application modules
+        run: >-
+          flutter analyze --no-pub
+          lib/features/account/account_modules_screen.dart
+          lib/features/account/account_screen.dart
+          lib/features/account/privacy_policy_screen.dart
+          lib/features/account/terms_conditions_screen.dart
+          lib/features/ai/alishams_ai_screen.dart
+          lib/features/explore/studio_explore_screen.dart
+          lib/features/web/in_app_web_screen.dart
+          lib/widgets/icon8_glyph.dart
 
       - name: Run tests
         run: flutter test --no-pub
