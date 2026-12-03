@@ -399,7 +399,16 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
 
   List<Widget> _financeContent(AppColors c) {
     final paid = _items.where((x) => ['paid', 'confirmed', 'verified', 'approved', 'credited', 'consumed'].contains((x['status'] ?? '').toString().toLowerCase())).fold<num>(0, (sum, x) => sum + (num.tryParse((x['amount'] ?? 0).toString()) ?? 0));
-    final pending = _items.where((x) => ['pending', 'reviewing', 'precheckout'].contains((x['status'] ?? '').toString().toLowerCase())).fold<num>(0, (sum, x) => sum + (num.tryParse((x['amount'] ?? 0).toString()) ?? 0));
+    final pending = _items.where((x) => ['pending', 'reviewing', 'precheckout', 'verification_pending', 'paid_review'].contains((x['status'] ?? '').toString().toLowerCase())).fold<num>(0, (sum, x) => sum + (num.tryParse((x['amount'] ?? 0).toString()) ?? 0));
+    final projects = _asMaps(_data['projects']);
+    final payments = _asMaps(_data['payments']);
+    final outstanding = projects.fold<num>(0, (sum, project) {
+      final projectPayments = payments.where((payment) => payment['project_id']?.toString() == project['id']?.toString() && payment['confirmed'] == true);
+      final paidForProject = projectPayments.fold<num>(0, (total, payment) => total + (num.tryParse((payment['amount'] ?? 0).toString()) ?? 0));
+      final total = num.tryParse((project['total_price'] ?? 0).toString()) ?? 0;
+      final discount = num.tryParse((project['discount_amount'] ?? 0).toString()) ?? 0;
+      return sum + (total - discount - paidForProject).clamp(0, double.infinity);
+    });
     return [
       _heroCard(c, 'سوابق مالی حساب', 'تراکنش‌ها و درخواست‌های پرداخت متصل به حساب وب‌سایت'),
       const SizedBox(height: 13),
@@ -408,6 +417,8 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         const SizedBox(width: 10),
         Expanded(child: _metric(c, 'در انتظار بررسی', '${_fa(pending)} تومان', const Color(0xFFFFC078))),
       ]),
+      const SizedBox(height: 10),
+      _metric(c, 'مانده تسویه پروژه‌ها', '${_fa(outstanding)} تومان', const Color(0xFF8DBBFF)),
       const SizedBox(height: 18),
       _sectionHeader('تراکنش‌ها', '${_fa(_items.length)} مورد'),
       if (_items.isEmpty) _empty('هنوز تراکنش یا درخواست مالی برای این حساب ثبت نشده است.', c),
