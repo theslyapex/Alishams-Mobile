@@ -38,17 +38,21 @@ Build ALISHAMS as a premium Persian RTL digital-studio application, not as a thi
 
 ## Current implementation on feat/studio-expansion
 - Added a native Studio Explore hub with search and categorized website destinations.
+- Added a native Alishams AI chat screen using the production chat endpoint, authenticated Supabase conversation persistence, streaming responses, selected-conversation restore, and the website's VPN-status rule.
+- Expanded the native account menu with finance, documents, credentials, referrals, website care, wheel discounts, Baladi game stats, AI history, account activity, and saved site-builder projects, all sourced from existing account APIs or user-scoped Supabase data.
+- Updated the mobile privacy policy for AI conversation storage and the shared website/app services; the terms screen now displays the website's canonical terms page in-app.
+- Corrected a literal escaped newline in the Android manifest permission list.
 - Added a reusable in-app WebView with loading progress, retry state, back navigation, JavaScript support, and safe handling of telephone/email links.
 - Added Icons8 glyph rendering with Material icon fallbacks for offline/error states.
 - Added an Explore destination to the native bottom navigation.
 - Changed service detail page links to open in-app rather than an external browser.
 
 ## Remaining rollout
-1. Map website account modules and Supabase functions to native screens.
-2. Implement secure one-time website session handoff for authenticated embedded commerce pages.
-3. Build Alishams AI as a native screen against the production AI endpoint and persisted conversation API.
+1. Verify all native account modules against production account data and complete missing actions such as credential rotation and document downloads.
+2. Implement secure one-time website session handoff for authenticated embedded commerce pages; never place Supabase tokens in URLs or JavaScript.
+3. Complete native AI UX, including multi-conversation browsing, message rendering, and robust network recovery.
 4. Add remaining store, support, and community workflows with server-verified payment states.
-5. Synchronize privacy policy and terms from the current website policy; verify legal content before release.
+5. Verify the legal policy text with the current website terms and applicable privacy requirements before release.
 6. Run Flutter analysis, widget tests, Android build, payment tests, and end-to-end account tests before a release candidate.
 
 ## Release safety
