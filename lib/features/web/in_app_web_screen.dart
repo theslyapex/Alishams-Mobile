@@ -91,9 +91,14 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) _goBack();
+      },
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
         backgroundColor: c.background,
         appBar: AppBar(
           title: Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -163,6 +168,7 @@ class _InAppWebScreenState extends State<InAppWebScreen> {
               ),
           ],
         ),
+      ),
       ),
     );
   }
