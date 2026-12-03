@@ -406,7 +406,8 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         final project = names[item['project_id']?.toString()] ?? 'پروژه';
         final detail = [project, item['description'], _date(item['created_at'])].where((x) => x != null && x.toString().isNotEmpty).join(' · ');
         final url = (item['download_url'] ?? item['public_url'] ?? item['external_url'] ?? item['url'])?.toString();
-        return _recordCard(c, title.toString(), detail, item['file_size'] == null ? '' : '${_fa(item['file_size'])} بایت', item['file_type']?.toString() ?? 'سند', _date(item['created_at']), onTap: url == null ? null : () => _openUrl(url));
+        final fileId = item['id']?.toString();
+        return _recordCard(c, title.toString(), detail, item['file_size'] == null ? '' : '${_fa(item['file_size'])} بایت', item['file_type']?.toString() ?? 'سند', _date(item['created_at']), onTap: url != null ? () => _openUrl(url) : fileId == null ? null : () => _downloadProjectFile(fileId));
       }),
     ];
   }
@@ -424,8 +425,15 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
                 const SizedBox(height: 9),
                 _copyRow(c, 'کد پیگیری', item['tracking_code']?.toString() ?? ''),
                 if ((item['private_key'] ?? '').toString().isNotEmpty) _copyRow(c, 'کلید خصوصی', item['private_key'].toString()),
-                if ((item['private_key'] ?? '').toString().isEmpty)
-                  Text('کلید قدیمی قابل بازیابی نیست. برای صدور کلید جدید از مرکز حساب وب‌سایت اقدام کن.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.muted, height: 1.8)),
+                if ((item['private_key'] ?? '').toString().isEmpty) ...[
+                  Text('کلید خصوصی قبلی قابل بازیابی نیست. با صدور کلید جدید، کلید قبلی باطل می‌شود.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.muted, height: 1.8)),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => _rotateCredential(item),
+                    icon: const Icon(Icons.key_rounded, size: 17),
+                    label: const Text('صدور کلید جدید'),
+                  ),
+                ],
               ]),
             )),
       ];
@@ -657,11 +665,64 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         ]),
       );
 
+  Future<void> _downloadProjectFile(String fileId) async {
+    try {
+      final result = await _invoke('customer-account', {
+        'action': 'download_project_file',
+        'file_id': fileId,
+      });
+      final signedUrl = result['signed_url']?.toString();
+      if (signedUrl == null || signedUrl.isEmpty) throw Exception('پیوند امن سند دریافت نشد.');
+      _openUrl(signedUrl);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
+  Future<void> _rotateCredential(Map<String, dynamic> item) async {
+    final type = item['item_type']?.toString() ?? '';
+    final code = item['tracking_code']?.toString() ?? '';
+    if (type.isEmpty || code.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('صدور کلید جدید'),
+        content: const Text('با صدور کلید تازه، کلید خصوصی قبلی فوراً باطل می‌شود. ادامه می‌دهی؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('انصراف')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('صدور کلید')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _invoke('customer-account', {
+        'action': 'rotate_credential',
+        'item_type': type,
+        'tracking_code': code,
+      });
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('کلید جدید صادر شد؛ کلید قبلی دیگر معتبر نیست.')));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
+
   void _openUrl(String url) {
     final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    if (uri.host == 'alishams.ir' || uri.host.endsWith('.alishams.ir')) {
-      _openWeb('سند پروژه', url.replaceFirst('https://alishams.ir/', ''));
-    }
+    if (uri == null || uri.scheme != 'https') return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => InAppWebScreen(title: 'سند پروژه', url: uri.toString()),
+    ));
   }
 }
