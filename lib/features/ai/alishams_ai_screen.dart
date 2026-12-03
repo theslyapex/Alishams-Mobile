@@ -31,6 +31,7 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
   bool _loadingHistory = true;
   bool _sending = false;
   bool _vpnRequired = false;
+  bool _vpnChecking = true;
   String? _notice;
 
   SupabaseClient get _supabase => Supabase.instance.client;
@@ -63,6 +64,8 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
       setState(() => _vpnRequired = data['is_vpn'] != true);
     } catch (_) {
       // If the status service is unavailable, let the AI endpoint decide.
+    } finally {
+      if (mounted) setState(() => _vpnChecking = false);
     }
   }
 
@@ -154,6 +157,10 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
     if (message.isEmpty || _sending) return;
     if (_user == null) {
       setState(() => _notice = 'برای استفاده از دستیار، ابتدا وارد حساب کاربری شو.');
+      return;
+    }
+    if (_vpnChecking) {
+      setState(() => _notice = 'در حال بررسی وضعیت اتصال…');
       return;
     }
     if (_vpnRequired) {
