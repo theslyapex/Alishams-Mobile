@@ -242,15 +242,40 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     final rows = <Map<String, dynamic>>[];
     void addAll(dynamic values, String title, String Function(Map<String, dynamic>) detail) {
       for (final item in _asMaps(values)) {
-        rows.add({'title': title, 'detail': detail(item), 'date': item['updated_at'] ?? item['created_at'] ?? item['paid_at']});
+        rows.add({
+          'title': title,
+          'detail': detail(item),
+          'date': item['updated_at'] ?? item['created_at'] ?? item['paid_at'],
+        });
       }
     }
-    addAll(data['orders'], 'سفارش', (x) => x['title']?.toString() ?? x['status']?.toString() ?? 'سفارش جدید');
-    addAll(data['projects'], 'پروژه', (x) => x['title']?.toString() ?? x['status']?.toString() ?? 'پروژه');
-    addAll(data['payments'], 'پرداخت', (x) => '${_fa(x['amount'])} تومان · ${x['confirmed'] == true ? 'تأییدشده' : 'در انتظار بررسی'}');
-    addAll(data['requests'], 'پشتیبانی', (x) => x['subject']?.toString() ?? x['status']?.toString() ?? 'درخواست');
-    addAll(data['notifications'], 'اعلان', (x) => x['title']?.toString() ?? x['body']?.toString() ?? 'اعلان حساب');
-    rows.sort((a, b) => DateTime.tryParse((b['date'] ?? '').toString())?.compareTo(DateTime.tryParse((a['date'] ?? '').toString()) ?? DateTime(1970)) ?? 0);
+
+    addAll(data['orders'], 'سفارش', (item) => item['title']?.toString() ?? _status(item['status']));
+    addAll(data['orderEvents'], 'به‌روزرسانی سفارش', (item) => item['public_message']?.toString() ?? _status(item['status']));
+    addAll(data['projects'], 'پروژه', (item) => item['title']?.toString() ?? _status(item['status']));
+    addAll(data['projectHistory'], 'به‌روزرسانی پروژه', (item) => item['public_message']?.toString() ?? item['description']?.toString() ?? _status(item['status']));
+    addAll(data['payments'], 'پرداخت', (item) => '${_fa(item['amount'])} تومان · ${item['confirmed'] == true ? 'تأییدشده' : 'در انتظار بررسی'}');
+    addAll(data['paymentIntents'], 'درخواست پرداخت', (item) => '${_fa(item['amount_toman'] ?? item['amount'])} تومان · ${_status(item['payment_status'] ?? item['status'])}');
+    addAll(data['projectFiles'], 'سند پروژه', (item) => item['file_name']?.toString() ?? 'فایل به پروژه اضافه شد');
+    addAll(data['requests'], 'پشتیبانی', (item) => item['subject']?.toString() ?? _status(item['status']));
+    addAll(data['messages'], 'پیام پشتیبانی', (item) => item['message_body']?.toString() ?? 'پیام جدید');
+    addAll(data['notifications'], 'اعلان', (item) => item['title']?.toString() ?? item['body']?.toString() ?? 'اعلان حساب');
+
+    final plus = data['plus'] is Map ? Map<String, dynamic>.from(data['plus']) : <String, dynamic>{};
+    addAll(plus['purchase_history'], 'تراکنش Plus+', (item) => '${_fa(item['amount_toman'])} تومان · ${_status(item['payment_status'])}');
+    addAll(plus['reels'], 'درخواست بازدید ریلز', (item) => _status(item['status']));
+    addAll(plus['domains'], 'درخواست بررسی دامنه', (item) => item['desired_domain']?.toString() ?? _status(item['status']));
+    final referral = data['referral'] is Map ? Map<String, dynamic>.from(data['referral']) : <String, dynamic>{};
+    addAll(referral['invitations'], 'دعوت دوست', (item) => _status(item['status']));
+    addAll(data['codmOrders'], 'خرید CP کالاف', (item) => '${_fa(item['package_cp'])} CP · ${_status(item['payment_status'] ?? item['status'])}');
+    addAll(data['baladiCoinRequests'], 'خرید سکه بلدی؟', (item) => '${_fa(item['coins'])} سکه · ${_status(item['payment_status'] ?? item['status'])}');
+    addAll(data['websiteCareSubscriptions'], 'اشتراک نگهداری وب‌سایت', (item) => item['website_url']?.toString() ?? _status(item['status']));
+
+    rows.sort((a, b) {
+      final left = DateTime.tryParse((a['date'] ?? '').toString()) ?? DateTime(1970);
+      final right = DateTime.tryParse((b['date'] ?? '').toString()) ?? DateTime(1970);
+      return right.compareTo(left);
+    });
     return rows;
   }
 
