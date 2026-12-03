@@ -303,7 +303,6 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       'approved': 'تأییدشده',
       'credited': 'اعتبار واریزشده',
       'consumed': 'خرید تکمیل‌شده',
-      'consumed': 'تکمیل‌شده',
       'pending': 'در انتظار بررسی',
       'reviewing': 'در حال بررسی',
       'precheckout': 'در حال پرداخت',
