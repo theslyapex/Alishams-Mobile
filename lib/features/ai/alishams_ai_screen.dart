@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -18,7 +17,6 @@ class AlishamsAiScreen extends StatefulWidget {
 }
 
 class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
-  static const _supabaseUrl = 'https://srfldjfrzmtnlabusssq.supabase.co';
   static const _publicKey = 'sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB';
   static const _vpnEndpoint = 'https://srfldjfrzmtnlabusssq.supabase.co/functions/v1/vpn-status';
   static const _aiEndpoint = 'https://ai.alishams.ir/chat';
