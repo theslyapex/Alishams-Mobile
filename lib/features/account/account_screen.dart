@@ -18,6 +18,7 @@ import '../projects/projects_screen.dart';
 import '../notifications/notifications_screen.dart';
 import 'security_settings_screen.dart';
 import 'account_modules_screen.dart';
+import '../../widgets/icon8_glyph.dart';
 import 'terms_conditions_screen.dart';
 import '../support/support_center_screen.dart';
 import '../orders/orders_screen.dart';
@@ -322,8 +323,33 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
 
   Widget _sectionTitle(BuildContext context, String title) => Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800));
 
+  String? _icons8Name(String title) {
+    if (title.contains('پلاس')) return 'crown';
+    if (title.contains('باشگاه')) return 'trophy';
+    if (title.contains('سفارش')) return 'shopping-bag';
+    if (title.contains('پروژه')) return 'folder';
+    if (title.contains('امور مالی')) return 'wallet';
+    if (title.contains('اسناد')) return 'documents';
+    if (title.contains('قالب')) return 'web';
+    if (title.contains('کدها')) return 'key';
+    if (title.contains('دعوت')) return 'add-user';
+    if (title.contains('نگهداری')) return 'maintenance';
+    if (title.contains('تخفیف')) return 'prize';
+    if (title.contains('فعالیت')) return 'activity';
+    if (title.contains('بازی')) return 'joystick';
+    if (title.contains('AI')) return 'artificial-intelligence';
+    if (title.contains('اعلان')) return 'appointment-reminders';
+    if (title.contains('حریم')) return 'privacy';
+    if (title.contains('قوانین')) return 'law';
+    if (title.contains('پشتیبانی')) return 'customer-support';
+    if (title.contains('درباره')) return 'info';
+    if (title.contains('ارتقای')) return 'levels';
+    return null;
+  }
+
   Widget _menuTile(BuildContext context, AppColors c, IconData icon, String title, String subtitle, {required VoidCallback onTap, Color? accent}) {
     final color = accent ?? c.secondary;
+    final iconName = _icons8Name(title);
     return Material(
       color: c.surface,
       borderRadius: BorderRadius.circular(17),
@@ -334,7 +360,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), border: Border.all(color: c.line)),
           child: Row(children: [
-            Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color, size: 22)),
+            Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(13)), child: iconName == null ? Icon(icon, color: color, size: 22) : Icon8Glyph(name: iconName, color: color, size: 24, fallback: icon)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
