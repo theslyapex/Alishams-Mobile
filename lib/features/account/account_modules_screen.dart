@@ -188,7 +188,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       rows.add({
         'title': 'پیشنهاد مالی سفارش · ${order['title'] ?? 'سفارش'}',
         'amount': amount,
-        'status': 'pending',
+        'status': order['status'] ?? 'quoted',
         'date': order['updated_at'] ?? order['created_at'],
         'detail': 'مبلغ اعلام‌شده توسط استودیو · وضعیت: ${_status(order['status'])}',
       });
