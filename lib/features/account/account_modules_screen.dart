@@ -514,10 +514,10 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
           return _recordCard(
             c,
             item['reward_label']?.toString() ?? 'جایزه گردونه',
-            'ویژه خدمت: ${item['service_key'] ?? 'همه خدمات'} · اعتبار: ۷ روز',
+            'کد تخفیف: ${item['discount_code']} · ویژه خدمت: ${item['service_key'] ?? 'همه خدمات'}',
             '${_fa(item['discount_percent'])}٪',
             expired ? 'منقضی‌شده' : 'قابل استفاده',
-            _date(item['created_at']),
+            expiry == null ? _date(item['created_at']) : 'اعتبار تا ${_date(expiry.toIso8601String())}',
             onTap: item['discount_code'] == null ? null : () => _copy(item['discount_code'].toString()),
           );
         }),
