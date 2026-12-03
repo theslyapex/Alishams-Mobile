@@ -77,9 +77,12 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
           _items = _asMaps(_data['sessions']);
           break;
         case 'aiHistory':
+          final user = _client.auth.currentUser;
+          if (user == null) throw Exception('برای مشاهده تاریخچه مکالمات وارد حساب کاربری شو.');
           final rows = await _client
               .from('ai_conversations')
               .select('id,title,created_at,last_message_at')
+              .eq('user_id', user.id)
               .order('last_message_at', ascending: false)
               .limit(100);
           _items = _asMaps(rows);
