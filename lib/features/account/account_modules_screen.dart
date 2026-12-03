@@ -127,7 +127,11 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     final rows = <Map<String, dynamic>>[];
     final projects = _asMaps(data['projects']);
     final payments = _asMaps(data['payments']);
-    final projectName = {for (final p in projects) p['id'].toString(): (p['title'] ?? 'پرداخت پروژه').toString()};
+    final projectName = {
+      for (final project in projects)
+        project['id'].toString(): (project['title'] ?? 'پرداخت پروژه').toString(),
+    };
+
     for (final item in payments) {
       rows.add({
         'title': projectName[item['project_id']?.toString()] ?? 'پرداخت پروژه',
@@ -137,7 +141,13 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'detail': item['note'] ?? 'پرداخت ثبت‌شده برای پروژه',
       });
     }
+
+    final confirmedIntentIds = payments
+        .where((item) => item['confirmed'] == true && item['payment_intent_id'] != null)
+        .map((item) => item['payment_intent_id'].toString())
+        .toSet();
     for (final item in _asMaps(data['paymentIntents'])) {
+      if (confirmedIntentIds.contains(item['id']?.toString())) continue;
       rows.add({
         'title': 'درخواست پرداخت پروژه',
         'amount': item['amount_toman'] ?? item['amount'],
@@ -146,16 +156,43 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'detail': item['invoice_url'] ?? 'درخواست پرداخت',
       });
     }
+
+    for (final order in _asMaps(data['orders'])) {
+      if (order['project_id'] != null) continue;
+      final amount = num.tryParse((order['payable_amount'] ?? order['quoted_price'] ?? 0).toString()) ?? 0;
+      if (amount <= 0) continue;
+      rows.add({
+        'title': 'پیشنهاد مالی سفارش · ${order['title'] ?? 'سفارش'}',
+        'amount': amount,
+        'status': 'pending',
+        'date': order['updated_at'] ?? order['created_at'],
+        'detail': 'مبلغ اعلام‌شده توسط استودیو · وضعیت: ${_status(order['status'])}',
+      });
+    }
+
     final plus = data['plus'] is Map ? Map<String, dynamic>.from(data['plus']) : <String, dynamic>{};
-    for (final item in _asMaps(plus['purchase_history'])) {
+    final plusHistory = _asMaps(plus['purchase_history']);
+    for (final item in plusHistory) {
       rows.add({
         'title': 'خرید یا تمدید Plus+',
         'amount': item['amount_toman'],
         'status': item['payment_status'] ?? 'pending',
         'date': item['paid_at'] ?? item['created_at'],
-        'detail': 'عضویت Plus+',
+        'detail': 'عضویت Plus+ · تخفیف ${_fa(item['discount_percent'])}٪',
       });
     }
+    final manualPayment = plus['latest_manual_payment'];
+    if (manualPayment is Map &&
+        !plusHistory.any((item) => item['id'] != null && item['id'].toString() == manualPayment['id']?.toString())) {
+      rows.add({
+        'title': 'رسید پرداخت Plus+',
+        'amount': manualPayment['amount_toman'],
+        'status': manualPayment['payment_status'] ?? 'pending',
+        'date': manualPayment['created_at'],
+        'detail': manualPayment['admin_note'] ?? 'رسید ارسالی برای بررسی',
+      });
+    }
+
     for (final item in _asMaps(data['codmOrders'])) {
       rows.add({
         'title': 'خرید CP کالاف · ${_fa(item['package_cp'])} CP',
@@ -174,6 +211,15 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'detail': item['request_code'] ?? 'درخواست شارژ بازی',
       });
     }
+    for (final item in _asMaps(data['bazaarPurchases'])) {
+      rows.add({
+        'title': 'خرید درون‌برنامه‌ای بلدی؟ · ${_fa(item['coins'])} سکه',
+        'amount': 0,
+        'status': item['status'] ?? 'credited',
+        'date': item['credited_at'] ?? item['created_at'],
+        'detail': 'بازار · ${item['product_id'] ?? 'بسته سکه'}',
+      });
+    }
     for (final item in _asMaps(data['websiteCareSubscriptions'])) {
       rows.add({
         'title': 'اشتراک نگهداری وب‌سایت',
@@ -183,7 +229,12 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'detail': item['website_url'] ?? item['plan_name'] ?? 'نگهداری وب‌سایت',
       });
     }
-    rows.sort((a, b) => DateTime.tryParse((b['date'] ?? '').toString())?.compareTo(DateTime.tryParse((a['date'] ?? '').toString()) ?? DateTime(1970)) ?? 0);
+
+    rows.sort((a, b) {
+      final left = DateTime.tryParse((a['date'] ?? '').toString()) ?? DateTime(1970);
+      final right = DateTime.tryParse((b['date'] ?? '').toString()) ?? DateTime(1970);
+      return right.compareTo(left);
+    });
     return rows;
   }
 
@@ -601,7 +652,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         ]),
       );
 
-  Future<void> _openUrl(String url) async {
+  void _openUrl(String url) {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
     if (uri.host == 'alishams.ir' || uri.host.endsWith('.alishams.ir')) {
