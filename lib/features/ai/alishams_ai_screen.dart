@@ -72,10 +72,12 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
   Future<void> _restoreConversation() async {
     final user = _user;
     if (user == null) {
-      if (mounted) setState(() {
-        _loadingHistory = false;
-        _notice = 'برای استفاده از Alishams AI ابتدا وارد حساب کاربری شو.';
-      });
+      if (mounted) {
+        setState(() {
+          _loadingHistory = false;
+          _notice = 'برای استفاده از Alishams AI ابتدا وارد حساب کاربری شو.';
+        });
+      }
       return;
     }
     try {
@@ -161,7 +163,9 @@ class _AlishamsAiScreenState extends State<AlishamsAiScreen> {
 
   Future<void> _send() async {
     final message = _input.text.trim();
-    if (message.isEmpty || _sending) return;
+    if (message.isEmpty || _sending) {
+      return;
+    }
     if (_user == null) {
       setState(() => _notice = 'برای استفاده از دستیار، ابتدا وارد حساب کاربری شو.');
       return;
