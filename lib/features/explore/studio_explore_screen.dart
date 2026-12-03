@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../widgets/icon8_glyph.dart';
+import '../ai/alishams_ai_screen.dart';
 import '../web/in_app_web_screen.dart';
 
 class StudioExploreScreen extends StatefulWidget {
@@ -104,6 +105,8 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
                     ),
                     const SizedBox(height: 20),
                     _hero(c),
+                    const SizedBox(height: 13),
+                    _aiEntry(context, c),
                     const SizedBox(height: 18),
                     TextField(
                       controller: _search,
@@ -173,6 +176,53 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
       ),
     );
   }
+
+  Widget _aiEntry(BuildContext context, AppColors c) => Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AlishamsAiScreen())),
+          borderRadius: BorderRadius.circular(20),
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFB8F36B).withValues(alpha: .28)),
+              gradient: LinearGradient(
+                begin: Alignment.centerRight,
+                end: Alignment.centerLeft,
+                colors: [const Color(0xFFB8F36B).withValues(alpha: .10), c.surface, c.surface],
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFB8F36B).withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: const Center(child: Icon8Glyph(name: 'bot', size: 29, color: Color(0xFFB8F36B), fallback: Icons.smart_toy_rounded)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('گفت‌وگو با Alishams AI', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 3),
+                      Text('دستیار هوشمند استودیو، با تاریخچه ذخیره‌شده حساب', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.muted, fontSize: 10)),
+                    ],
+                  ),
+                ),
+                Icon(Icons.arrow_back_ios_new_rounded, size: 15, color: c.secondary),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _hero(AppColors c) => Container(
         padding: const EdgeInsets.all(19),
