@@ -546,14 +546,26 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         _heroCard(c, 'نگهداری وب‌سایت', 'وضعیت اشتراک، درخواست‌ها و سوابق خدمات نگهداری'),
         const SizedBox(height: 14),
         if (_items.isEmpty) _empty('هنوز اشتراک یا درخواستی برای این حساب ثبت نشده است.', c),
-        ..._items.map((item) => _recordCard(
-              c,
-              item['plan_name']?.toString() ?? 'پلن نگهداری سایت',
-              item['website_url']?.toString() ?? 'اشتراک نگهداری',
-              '${_fa(item['final_price'])} تومان',
-              '${_status(item['status'])} · ${_status(item['payment_status'])}',
-              _date(item['created_at']),
-            )),
+        ..._items.map((item) {
+          final endsAt = DateTime.tryParse((item['ends_at'] ?? '').toString());
+          final remaining = endsAt == null ? '' : endsAt.isAfter(DateTime.now())
+              ? ' · ${_fa(endsAt.difference(DateTime.now()).inDays)} روز باقی‌مانده'
+              : ' · پایان‌یافته';
+          final detail = [
+            item['website_url'] == null ? null : 'وب‌سایت: ${item['website_url']}',
+            'شروع: ${_date(item['starts_at'])}',
+            'پایان: ${_date(item['ends_at'])}$remaining',
+            (item['discount_percent'] ?? 0) == 0 ? null : 'تخفیف: ${_fa(item['discount_percent'])}٪',
+          ].where((part) => part != null).join(' · ');
+          return _recordCard(
+            c,
+            item['plan_name']?.toString() ?? 'پلن نگهداری سایت',
+            detail,
+            '${_fa(item['final_price'])} تومان',
+            '${_status(item['status'])} · ${_status(item['payment_status'])}',
+            _date(item['created_at']),
+          );
+        }),
         const SizedBox(height: 12),
         _actionButton(c, 'مشاهده پلن‌های نگهداری', () => _openWeb('نگهداری وب‌سایت', 'website-care.html')),
       ];
