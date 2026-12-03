@@ -8,7 +8,23 @@ import 'smart_estimate_card.dart';
 
 import '../../assets/app_assets.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/icon8_glyph.dart';
 import '../web/in_app_web_screen.dart';
+
+String _icon8ForService(String title) {
+  if (title.contains('وب‌سایت') || title.contains('وبسایت') || title.contains('وبلاگ')) return 'website';
+  if (title.contains('دامنه')) return 'domain';
+  if (title.contains('موشن')) return 'animation';
+  if (title.contains('تیزر') || title.contains('ویدئو') || title.contains('ریلز')) return 'video';
+  if (title.contains('لوگو') || title.contains('طراحی')) return 'design';
+  if (title.contains('اندروید') || title.contains('اپلیکیشن')) return 'android';
+  if (title.contains('امنیت')) return 'security';
+  if (title.contains('مقاله') || title.contains('محتوا')) return 'article';
+  if (title.contains('پشتیبانی')) return 'customer-support';
+  if (title.contains('نگهداری')) return 'maintenance';
+  if (title.contains('مشاوره')) return 'consultation';
+  return 'idea';
+}
 
 class ServicesScreen extends StatelessWidget {
   const ServicesScreen({super.key});
@@ -340,7 +356,7 @@ class ServicesScreen extends StatelessWidget {
                         color: item.accent.withValues(alpha: .13),
                         borderRadius: BorderRadius.circular(15),
                       ),
-                      child: Icon(item.icon, color: item.accent, size: 25),
+                      child: Icon8Glyph(name: _icon8ForService(item.title), color: item.accent, size: 25, fallback: item.icon),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -505,7 +521,7 @@ class _ServiceCard extends StatelessWidget {
                 ),
                 child: Stack(
                   children: [
-                    Positioned(left: 18, top: 8, child: Icon(item.icon, size: 78, color: item.accent.withValues(alpha: .13))),
+                    Positioned(left: 18, top: 8, child: Icon8Glyph(name: _icon8ForService(item.title), size: 78, color: item.accent.withValues(alpha: .13), fallback: item.icon)),
                     Center(
                       child: Container(
                         width: 54,
@@ -515,7 +531,7 @@ class _ServiceCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(17),
                           border: Border.all(color: item.accent.withValues(alpha: .35)),
                         ),
-                        child: Icon(item.icon, color: item.accent, size: 29),
+                        child: Icon8Glyph(name: _icon8ForService(item.title), color: item.accent, size: 29, fallback: item.icon),
                       ),
                     ),
                     Positioned(
@@ -552,7 +568,7 @@ class _ServiceCard extends StatelessWidget {
                         color: item.accent.withValues(alpha: .13),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(item.icon, color: item.accent, size: 21),
+                      child: Icon8Glyph(name: _icon8ForService(item.title), color: item.accent, size: 21, fallback: item.icon),
                     ),
                     const SizedBox(width: 11),
                     Expanded(
