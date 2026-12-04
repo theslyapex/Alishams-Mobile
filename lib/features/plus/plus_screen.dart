@@ -84,7 +84,16 @@ class _PlusScreenState extends State<PlusScreen> {
     setState(() => _bazaarBusy = true);
     try {
       await BazaarBillingService.connect();
-      final purchase = await BazaarBillingService.purchase(
+      final previousPurchases = await BazaarBillingService.purchasedProducts();
+      Map<String, String>? purchase;
+      for (final item in previousPurchases) {
+        if (item['productId'] == 'alishams_plus_30d' &&
+            item['developerPayload'] == 'alishams:' + user.id) {
+          purchase = item;
+          break;
+        }
+      }
+      purchase ??= await BazaarBillingService.purchase(
         productId: 'alishams_plus_30d',
         developerPayload: 'alishams:' + user.id,
       );
