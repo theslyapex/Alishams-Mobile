@@ -242,7 +242,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         GridView.count(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),crossAxisCount:2,childAspectRatio:1.6,crossAxisSpacing:10,mainAxisSpacing:10,children:(codm ? codmBase.keys.toList() : coinPacks.keys.toList()).map((n){
           final isSelected=selected==n && (codm || productType=='coins');
           final price=codm ? total(n) : coinPacks[n]!;
-          return InkWell(onTap:()=>setState(()=>{selected=n,productType='coins',notice=null}),borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:isSelected ? const Color(0xFFB8F36B).withValues(alpha:.12):c.surface,borderRadius:BorderRadius.circular(16),border:Border.all(color:isSelected ? const Color(0xFFB8F36B):c.line)),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
+          return InkWell(onTap:()=>setState(() { selected=n; productType='coins'; notice=null; }),borderRadius:BorderRadius.circular(16),child:Container(padding:const EdgeInsets.all(13),decoration:BoxDecoration(color:isSelected ? const Color(0xFFB8F36B).withValues(alpha:.12):c.surface,borderRadius:BorderRadius.circular(16),border:Border.all(color:isSelected ? const Color(0xFFB8F36B):c.line)),child:Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
             Icon8Glyph(name:codm?'coins':'stack-of-coins',size:23,color:const Color(0xFFB8F36B),fallback:Icons.monetization_on_outlined),
             const SizedBox(height:7),Text((n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'),(_) =>'٬')) + (codm ? ' CP':' سکه'),style:TextStyle(color:c.ink,fontWeight:FontWeight.w900,fontSize:13)),
             Text(money(price),style:const TextStyle(color:Color(0xFFB8F36B),fontWeight:FontWeight.w800,fontSize:11))
@@ -250,7 +250,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         }).toList()),
         if (!codm) ...[
           const SizedBox(height:10),
-          ListTile(tileColor:c.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15),side:BorderSide(color:productType=='diamonds'?const Color(0xFFB8F36B):c.line)),leading:const Icon8Glyph(name:'diamond',size:26,color:Color(0xFFB8F36B),fallback:Icons.diamond),title:const Text('۱۰ الماس بازی'),trailing:Text(money(99000),style:const TextStyle(color:Color(0xFFB8F36B),fontWeight:FontWeight.w900)),onTap:()=>setState(()=>{productType='diamonds',selected=10,notice=null})),
+          ListTile(tileColor:c.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15),side:BorderSide(color:productType=='diamonds'?const Color(0xFFB8F36B):c.line)),leading:const Icon8Glyph(name:'diamond',size:26,color:Color(0xFFB8F36B),fallback:Icons.diamond),title:const Text('۱۰ الماس بازی'),trailing:Text(money(99000),style:const TextStyle(color:Color(0xFFB8F36B),fontWeight:FontWeight.w900)),onTap:()=>setState(() { productType='diamonds'; selected=10; notice=null; })),
         ],
         const SizedBox(height:22),
         Text('اطلاعات سفارش',style:TextStyle(color:c.ink,fontSize:15,fontWeight:FontWeight.w900)),
@@ -264,7 +264,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
           input('رمز اکانت بازی',gamePassword,c,obscure:true),
           input('UID بازیکن (اختیاری)',uid,c),
           DropdownButtonFormField<String>(value:region,decoration:decoration('منطقه یا سرور',c),dropdownColor:c.surface,items:const [DropdownMenuItem(value:'Global',child:Text('Global')),DropdownMenuItem(value:'Garena',child:Text('Garena')),DropdownMenuItem(value:'نامشخص',child:Text('مطمئن نیستم'))],onChanged:(v)=>setState(()=>region=v??'Global')),
-          SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('احراز هویت دومرحله‌ای فعال است'),value:twoFactor,onChanged:(v)=>setState(()=>{twoFactor=v,otpReady=false})),
+          SwitchListTile(contentPadding:EdgeInsets.zero,title:const Text('احراز هویت دومرحله‌ای فعال است'),value:twoFactor,onChanged:(v)=>setState(() { twoFactor=v; otpReady=false; })),
           if(twoFactor) CheckboxListTile(contentPadding:EdgeInsets.zero,value:otpReady,onChanged:(v)=>setState(()=>otpReady=v??false),title:const Text('هنگام انجام سفارش برای دریافت کد در دسترس هستم.')),
           CheckboxListTile(contentPadding:EdgeInsets.zero,value:credentialConsent,onChanged:(v)=>setState(()=>credentialConsent=v??false),title:const Text('اجازه ورود موقت برای انجام سفارش را می‌دهم و پس از تکمیل، رمز را تغییر می‌دهم.')),
           CheckboxListTile(contentPadding:EdgeInsets.zero,value:confirmInfo,onChanged:(v)=>setState(()=>confirmInfo=v??false),title:const Text('صحت اطلاعات بازیکن و مبلغ سفارش را تأیید می‌کنم.')),
