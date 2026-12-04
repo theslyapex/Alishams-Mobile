@@ -39,6 +39,7 @@
             android:value="2" />
     </application>
     <queries>
+        <package android:name="com.farsitel.bazaar" />
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
