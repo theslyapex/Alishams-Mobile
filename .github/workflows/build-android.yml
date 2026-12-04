@@ -3,7 +3,7 @@ name: Build ALISHAMS Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/bazaar-billing]
     paths:
       - 'lib/**'
       - 'assets/**'
