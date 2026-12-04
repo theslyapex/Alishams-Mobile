@@ -69,10 +69,10 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
   }
 
   Future<PlatformFile?> pickReceipt() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['jpg','jpeg','png','webp','pdf'], withData: true);
-    if (result == null || result.files.isEmpty) return null;
-    final file = result.files.single;
-    if (file.size > (codm ? 5 : 4) * 1024 * 1024) {
+    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['jpg','jpeg','png','webp','pdf']);
+    if (file == null) return null;
+    final fileSize = file.lengthSync() ?? await file.length() ?? 0;
+    if (fileSize > (codm ? 5 : 4) * 1024 * 1024) {
       message('حجم رسید بیشتر از حد مجاز است.', error: true);
       return null;
     }
@@ -86,11 +86,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
       default: return 'image/jpeg';
     }
   }
-  Future<List<int>> bytes(PlatformFile f) async {
-    if (f.bytes != null) return f.bytes!;
-    if (f.path != null) return File(f.path!).readAsBytes();
-    throw Exception('خواندن فایل رسید ممکن نشد.');
-  }
+  Future<List<int>> bytes(PlatformFile f) => f.readAsBytes();
   Future<Map<String,dynamic>> post(String url, Map<String,dynamic> body) async {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) throw Exception('برای ادامه ابتدا وارد حساب کاربری شو.');
