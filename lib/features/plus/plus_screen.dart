@@ -229,7 +229,7 @@ class _PlusScreenState extends State<PlusScreen> {
         _panel(c,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.workspace_premium_rounded,color:c.tertiary,size:32),const SizedBox(width:10),Expanded(child:Text(active?'عضویت پلاس فعال است':'عضویت پلاس فعال نیست',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)))]),
           const SizedBox(height:12),
-          Text(active?'مزایای عضویت برای این حساب فعال است.':'عضویت با پرداخت یک‌باره و تأیید رسید توسط مدیریت فعال می‌شود.',style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:c.muted,height:1.7)),
+          Text(active?'مزایای عضویت برای این حساب فعال است.':'می‌توانی با پرداخت امن بازار فوراً فعال‌سازی کنی یا از روش کارت‌به‌کارت و بررسی رسید استفاده کنی.',style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:c.muted,height:1.7)),
           if(active)...[const SizedBox(height:12),_line('درصد تخفیف فعلی','${m?['discount_percent']??10}٪',c),_line('تعداد استفاده از تخفیف','${m?['discount_use_count']??0}',c),_line('پایان اعتبار',end==null?'ثبت نشده':'${end.year}/${end.month.toString().padLeft(2,'0')}/${end.day.toString().padLeft(2,'0')}',c),_line('سهمیه درخواست بازدید','${reelUsed} از ${reelLimit} درخواست در این دوره',c)],
         ])),
         const SizedBox(height:14),
