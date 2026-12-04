@@ -69,6 +69,16 @@ Deno.serve(async (req: Request) => {
       return out({ ok: false, error: "برای خرید پلاس+ وارد حساب کاربری شو." }, 401, origin);
     }
 
+    const { data: levelData, error: levelError } = await auth.rpc("get_my_account_level_status");
+    if (levelError) {
+      console.error("Plus account-level verification failed:", levelError.message);
+      return out({ ok: false, error: "بررسی سطح حساب انجام نشد. دوباره تلاش کن." }, 503, origin);
+    }
+    const levelRow = Array.isArray(levelData) ? levelData[0] : levelData;
+    if (Number(levelRow?.level) !== 3 || levelRow?.level3_status !== "approved") {
+      return out({ ok: false, error: "برای خرید پلاس+ باید سطح ۳ حساب توسط مدیریت تأیید شده باشد." }, 403, origin);
+    }
+
     const body = await req.json().catch(() => ({}));
     const productId = String(body?.product_id || "");
     const token = String(body?.purchase_token || "").trim();
