@@ -339,7 +339,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       'active': 'فعال',
       'contacted': 'در حال هماهنگی',
       'new': 'ثبت‌شده',
-      'reviewing': 'در حال بررسی',
+
       'awaiting_customer': 'در انتظار پاسخ شما',
       'quoted': 'پیشنهاد قیمت ارسال شده',
       'accepted': 'پذیرفته‌شده',
