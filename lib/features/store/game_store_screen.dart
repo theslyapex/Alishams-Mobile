@@ -286,6 +286,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         const SizedBox(height:8),
         methodTile(c,'card_transfer','کارت‌به‌کارت و ارسال رسید','بارگذاری رسید و بررسی مدیریت',Icons.receipt_long_outlined),
         if(paymentMethod=='card_transfer') ...[
+          const SizedBox(height:12),
           if(codm) ...[
             OutlinedButton(onPressed:()async{final d=await showDatePicker(context:context,firstDate:DateTime(2020),lastDate:DateTime.now().add(const Duration(days:1)),initialDate:paymentDate??DateTime.now());if(d!=null)setState(()=>paymentDate=d);},child:Text(paymentDate==null?'تاریخ پرداخت':paymentDate!.toIso8601String().substring(0,10))),
             OutlinedButton(onPressed:()async{final t=await showTimePicker(context:context,initialTime:paymentTime??TimeOfDay.now());if(t!=null)setState(()=>paymentTime=t);},child:Text(paymentTime==null?'ساعت پرداخت':paymentTime!.format(context))),
