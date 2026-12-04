@@ -210,19 +210,22 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'amount': item['amount_toman'],
         'status': item['payment_status'] ?? 'pending',
         'date': item['paid_at'] ?? item['created_at'],
-        'detail': 'عضویت Plus+ · تخفیف ${_fa(item['discount_percent'])}٪',
+        'detail': 'عضویت پلاس+ · تخفیف ${_fa(item['discount_percent'])}٪',
       });
+      if (item['id'] != null) representedSourceIds.add(item['id'].toString());
     }
     final manualPayment = plus['latest_manual_payment'];
     if (manualPayment is Map &&
         !plusHistory.any((item) => item['id'] != null && item['id'].toString() == manualPayment['id']?.toString())) {
       rows.add({
-        'title': 'رسید پرداخت Plus+',
+        'title': 'رسید پرداخت پلاس+',
+        'source_id': manualPayment['id'],
         'amount': manualPayment['amount_toman'],
         'status': manualPayment['payment_status'] ?? 'pending',
         'date': manualPayment['created_at'],
         'detail': manualPayment['admin_note'] ?? 'رسید ارسالی برای بررسی',
       });
+      if (manualPayment['id'] != null) representedSourceIds.add(manualPayment['id'].toString());
     }
 
     for (final item in _asMaps(data['baladiCoinRequests'])) {
@@ -234,6 +237,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'date': item['reviewed_at'] ?? item['created_at'],
         'detail': item['request_code'] ?? 'درخواست شارژ بازی',
       });
+      if (item['id'] != null) representedSourceIds.add(item['id'].toString());
     }
     for (final item in _asMaps(data['bazaarPurchases'])) {
       rows.add({
@@ -246,6 +250,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'date': item['credited_at'] ?? item['created_at'],
         'detail': 'بازار · ${item['product_id'] ?? 'بسته سکه'}',
       });
+      if (item['id'] != null) representedSourceIds.add(item['id'].toString());
     }
     for (final item in _asMaps(data['websiteCareSubscriptions'])) {
       rows.add({
@@ -255,6 +260,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'date': item['created_at'],
         'detail': item['website_url'] ?? item['plan_name'] ?? 'نگهداری وب‌سایت',
       });
+      if (item['id'] != null) representedSourceIds.add(item['id'].toString());
     }
 
     // Gateway attempts are the authoritative source for online payment outcomes,
