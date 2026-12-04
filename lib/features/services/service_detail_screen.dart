@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../theme/app_colors.dart';
 import 'order_create_screen.dart';
@@ -87,15 +88,9 @@ class ServiceDetailScreen extends StatelessWidget {
               _heading(context, 'خروجی و محدوده تحویل'),
               ...outputs.map((e) => _bullet(context, c, e)),
               const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: c.line)),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Icon(Icons.fact_check_outlined, color: c.secondary, size: 21),
-                  const SizedBox(width: 11),
-                  Expanded(child: Text('هزینه و زمان نهایی پس از دریافت جزئیات درخواست، بررسی محدوده کار و هماهنگی با شما اعلام می‌شود. پیش از شروع، موارد قابل تحویل و شرایط اجرا مشخص خواهند شد.', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.muted, height: 1.9))),
-                ]),
-              ),
+              ServicePricingCard(serviceName: title),
+              const SizedBox(height: 10),
+              Text('مبلغ نمایش‌داده‌شده بر اساس تعرفهٔ ثبت‌شده در برآورد هوشمند است. قیمت نهایی پس از بررسی جزئیات سفارش تأیید می‌شود.', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c.muted, height: 1.8)),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: isActive ? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => OrderCreateScreen(initialService: title))) : null,
@@ -123,4 +118,125 @@ class ServiceDetailScreen extends StatelessWidget {
       Expanded(child: Text(text, style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.7))),
     ]),
   );
+}
+
+
+class ServicePricingCard extends StatefulWidget {
+  final String serviceName;
+  const ServicePricingCard({super.key, required this.serviceName});
+
+  @override
+  State<ServicePricingCard> createState() => _ServicePricingCardState();
+}
+
+class _ServicePricingCardState extends State<ServicePricingCard> {
+  late Future<Map<String, dynamic>?> _priceFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _priceFuture = _loadPrice();
+  }
+
+  @override
+  void didUpdateWidget(covariant ServicePricingCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.serviceName != widget.serviceName) {
+      _priceFuture = _loadPrice();
+    }
+  }
+
+  Future<Map<String, dynamic>?> _loadPrice() async {
+    final row = await Supabase.instance.client
+        .from('mobile_service_pricing')
+        .select('service_name,min_price,max_price,unit,is_quote,options')
+        .eq('service_name', widget.serviceName)
+        .maybeSingle();
+    return row == null ? null : Map<String, dynamic>.from(row);
+  }
+
+  String _digits(String value) => value
+      .replaceAll('0', '۰').replaceAll('1', '۱').replaceAll('2', '۲')
+      .replaceAll('3', '۳').replaceAll('4', '۴').replaceAll('5', '۵')
+      .replaceAll('6', '۶').replaceAll('7', '۷').replaceAll('8', '۸')
+      .replaceAll('9', '۹');
+
+  String _money(dynamic raw) {
+    final value = (raw as num?)?.toInt() ?? 0;
+    final digits = value.toString();
+    final grouped = digits.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (match) => '٬',
+    );
+    return '${_digits(grouped)} تومان';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = AppColors.of(context);
+    return FutureBuilder<Map<String, dynamic>?>(
+      future: _priceFuture,
+      builder: (context, snapshot) {
+        final row = snapshot.data;
+        final options = row?['options'] is List
+            ? (row!['options'] as List).whereType<Map>().toList()
+            : const <Map>[];
+        final quote = row?['is_quote'] == true;
+        final min = (row?['min_price'] as num?)?.toInt() ?? 0;
+        final max = (row?['max_price'] as num?)?.toInt() ?? 0;
+        final price = row == null
+            ? (snapshot.connectionState == ConnectionState.waiting ? 'در حال دریافت تعرفه…' : 'استعلام قیمت')
+            : quote
+                ? 'استعلام قیمت'
+                : min == max
+                    ? _money(min)
+                    : '${_money(min)} تا ${_money(max)}';
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: c.secondary.withValues(alpha: .28)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Icon(Icons.price_check_rounded, color: c.secondary, size: 21),
+                const SizedBox(width: 9),
+                Expanded(child: Text('تعرفهٔ به‌روز خدمت', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900))),
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  SizedBox(width: 15, height: 15, child: CircularProgressIndicator(strokeWidth: 2, color: c.secondary)),
+              ]),
+              const SizedBox(height: 9),
+              Text(price, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: c.secondary, fontWeight: FontWeight.w900)),
+              if (row != null && !quote) ...[
+                const SizedBox(height: 3),
+                Text('واحد محاسبه: ${row['unit'] ?? 'پروژه'}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.muted)),
+              ],
+              if (options.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                for (final option in options)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Row(children: [
+                      Expanded(child: Text('${option['label'] ?? 'گزینه'}', style: Theme.of(context).textTheme.bodySmall?.copyWith(color: c.muted))),
+                      Text(
+                        (option['min'] == option['max'])
+                            ? _money(option['min'])
+                            : '${_money(option['min'])} تا ${_money(option['max'])}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ]),
+                  ),
+              ],
+              if (row == null && snapshot.connectionState != ConnectionState.waiting)
+                Text('برای جلوگیری از نمایش تعرفهٔ قدیمی، قیمت جایگزین ثابت نشان داده نمی‌شود.', style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c.muted, height: 1.6)),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
