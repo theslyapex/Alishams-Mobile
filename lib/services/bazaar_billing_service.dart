@@ -24,6 +24,16 @@ class BazaarBillingService {
     return result.map((key, value) => MapEntry(key, value?.toString() ?? ''));
   }
 
+  static Future<List<Map<String, String>>> purchasedProducts() async {
+    final raw = await _channel.invokeMethod<List<dynamic>>('queryPurchasedProducts');
+    return (raw ?? const [])
+        .whereType<Map>()
+        .map((item) => item.map(
+              (key, value) => MapEntry(key.toString(), value?.toString() ?? ''),
+            ))
+        .toList();
+  }
+
   static Future<void> consume(String purchaseToken) async {
     await _channel.invokeMethod<bool>(
       'consumeProduct',
