@@ -37,6 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
                         val token = call.argument<String>("purchaseToken").orEmpty()
                         consumeProduct(token, result)
                     }
+                    "queryPurchasedProducts" -> queryPurchasedProducts(result)
                     else -> result.notImplemented()
                 }
             }
@@ -151,6 +152,41 @@ class MainActivity : FlutterFragmentActivity() {
             result.error(
                 "PURCHASE_START_FAILED",
                 error.message ?: "شروع خرید از بازار ناموفق بود.",
+                null
+            )
+        }
+    }
+
+    private fun queryPurchasedProducts(result: MethodChannel.Result) {
+        val currentPayment = payment
+        if (!connected || currentPayment == null) {
+            result.error("BAZAAR_NOT_CONNECTED", "اتصال به بازار برقرار نیست.", null)
+            return
+        }
+        try {
+            currentPayment.getPurchasedProducts {
+                querySucceed { purchases ->
+                    result.success(purchases.map { item ->
+                        mapOf(
+                            "productId" to item.productId,
+                            "purchaseToken" to item.purchaseToken,
+                            "orderId" to item.orderId,
+                            "developerPayload" to item.payload
+                        )
+                    })
+                }
+                queryFailed { error ->
+                    result.error(
+                        "PURCHASE_QUERY_FAILED",
+                        error.message ?: "بازیابی خریدهای قبلی از بازار ناموفق بود.",
+                        null
+                    )
+                }
+            }
+        } catch (error: Throwable) {
+            result.error(
+                "PURCHASE_QUERY_FAILED",
+                error.message ?: "بازیابی خریدهای قبلی از بازار ناموفق بود.",
                 null
             )
         }
