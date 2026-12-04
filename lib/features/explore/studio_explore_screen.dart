@@ -4,6 +4,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/icon8_glyph.dart';
 import '../ai/alishams_ai_screen.dart';
 import '../web/in_app_web_screen.dart';
+import '../store/game_store_screen.dart';
 
 class StudioExploreScreen extends StatefulWidget {
   const StudioExploreScreen({super.key});
@@ -41,11 +42,23 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
   }
 
   void _open(_StudioLink item) {
+    if (item.path == 'game-coins.html' || item.path == 'codm-cp.html') {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => GameStoreScreen(
+            kind: item.path == 'codm-cp.html'
+                ? GameStoreKind.codm
+                : GameStoreKind.baladi,
+          ),
+        ),
+      );
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => InAppWebScreen(
           title: item.title,
-          url: 'https://alishams.ir/${item.path}',
+          url: 'https://alishams.ir/' + item.path,
         ),
       ),
     );
