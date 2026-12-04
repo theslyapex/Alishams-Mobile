@@ -245,8 +245,8 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:const Color(0xFFB8F36B).withValues(alpha:.25)),gradient:const LinearGradient(colors:[Color(0xFF263B2B),Color(0xFF172235)])),child:Row(children:[
           Icon8Glyph(name:'coins',size:34,color:const Color(0xFFB8F36B),fallback:Icons.monetization_on_outlined),
           const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('فروشگاه بازی بلدی؟',style:TextStyle(color:c.ink,fontWeight:FontWeight.w900,fontSize:16)),
-            const Text('بسته سکه یا الماس موردنیازت را انتخاب کن.',style:TextStyle(color:c.muted,fontSize:11)),
+            Text('فروشگاه بازی بلدی؟',style:TextStyle(color:c.ink,fontWeight:FontWeight.w900,fontSize:16)),
+            Text('بسته سکه یا الماس موردنیازت را انتخاب کن.',style:TextStyle(color:c.muted,fontSize:11)),
           ]))
         ])),
         const SizedBox(height:20),
@@ -263,7 +263,6 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         }).toList()),
           const SizedBox(height:10),
           ListTile(tileColor:c.surface,shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(15),side:BorderSide(color:productType=='diamonds'?const Color(0xFFB8F36B):c.line)),leading:const Icon8Glyph(name:'diamond',size:26,color:Color(0xFFB8F36B),fallback:Icons.diamond),title:const Text('۱۰ الماس بازی'),trailing:Text(money(99000),style:const TextStyle(color:Color(0xFFB8F36B),fontWeight:FontWeight.w900)),onTap:()=>setState(() { productType='diamonds'; selected=10; notice=null; })),
-        ],
         const SizedBox(height:22),
         Text('اطلاعات سفارش',style:TextStyle(color:c.ink,fontSize:15,fontWeight:FontWeight.w900)),
         const SizedBox(height:10),
