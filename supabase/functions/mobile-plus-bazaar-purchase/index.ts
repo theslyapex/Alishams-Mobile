@@ -62,6 +62,7 @@ Deno.serve(async (req: Request) => {
 
     const auth = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
     });
     const { data: authData, error: authError } = await auth.auth.getUser(jwt);
     const user = authData?.user;
