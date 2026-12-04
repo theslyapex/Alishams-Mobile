@@ -6,6 +6,7 @@ on:
     paths:
       - 'lib/**'
       - 'assets/**'
+      - 'design/**'
       - 'android/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
