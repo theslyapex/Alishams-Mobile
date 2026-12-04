@@ -27,7 +27,6 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
   static const _games = <_StudioLink>[
     _StudioLink('بازی بلدی؟', 'معرفی بازی واژه‌سازی فارسی', 'case-studies/baladi.html', 'game-controller', Icons.sports_esports_rounded, Color(0xFFB8F36B), 'بازی اندرویدی'),
     _StudioLink('سکه و الماس بلدی؟', 'بسته‌های شارژ و خرید اعتبار بازی', 'game-coins.html', 'coins', Icons.monetization_on_outlined, Color(0xFFFFC65C), 'فروشگاه بازی'),
-    _StudioLink('CP کالاف دیوتی', 'بسته‌های CP و ثبت سفارش', 'codm-cp.html', 'crossed-swords', Icons.sports_esports_outlined, Color(0xFFFF8F9B), 'فروشگاه بازی'),
   ];
 
   static const _studio = <_StudioLink>[
@@ -42,14 +41,10 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
   }
 
   void _open(_StudioLink item) {
-    if (item.path == 'game-coins.html' || item.path == 'codm-cp.html') {
+    if (item.path == 'game-coins.html') {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => GameStoreScreen(
-            kind: item.path == 'codm-cp.html'
-                ? GameStoreKind.codm
-                : GameStoreKind.baladi,
-          ),
+          builder: (_) => const GameStoreScreen(),
         ),
       );
       return;
