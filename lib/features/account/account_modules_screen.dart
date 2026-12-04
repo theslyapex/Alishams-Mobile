@@ -151,6 +151,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
 
   List<Map<String, dynamic>> _buildFinance(Map<String, dynamic> data) {
     final rows = <Map<String, dynamic>>[];
+    final representedSourceIds = <String>{};
     final projects = _asMaps(data['projects']);
     final payments = _asMaps(data['payments']);
     final projectName = {
@@ -161,11 +162,13 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     for (final item in payments) {
       rows.add({
         'title': projectName[item['project_id']?.toString()] ?? 'پرداخت پروژه',
+        'source_id': item['id'],
         'amount': item['amount'],
         'status': item['confirmed'] == true ? 'paid' : 'pending',
         'date': item['paid_at'] ?? item['created_at'],
         'detail': item['note'] ?? 'پرداخت ثبت‌شده برای پروژه',
       });
+      if (item['id'] != null) representedSourceIds.add(item['id'].toString());
     }
 
     final confirmedIntentIds = payments
@@ -176,11 +179,13 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       if (confirmedIntentIds.contains(item['id']?.toString())) continue;
       rows.add({
         'title': 'درخواست پرداخت پروژه',
+        'source_id': item['id'],
         'amount': item['amount_toman'] ?? item['amount'],
         'status': item['payment_status'] ?? item['status'] ?? 'pending',
         'date': item['paid_at'] ?? item['created_at'],
         'detail': item['invoice_url'] ?? 'درخواست پرداخت',
       });
+      if (item['id'] != null) representedSourceIds.add(item['id'].toString());
     }
 
     for (final order in _asMaps(data['orders'])) {
@@ -200,7 +205,8 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     final plusHistory = _asMaps(plus['purchase_history']);
     for (final item in plusHistory) {
       rows.add({
-        'title': 'خرید یا تمدید Plus+',
+        'title': 'خرید یا تمدید پلاس+',
+        'source_id': item['id'],
         'amount': item['amount_toman'],
         'status': item['payment_status'] ?? 'pending',
         'date': item['paid_at'] ?? item['created_at'],
@@ -219,18 +225,10 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       });
     }
 
-    for (final item in _asMaps(data['codmOrders'])) {
-      rows.add({
-        'title': 'خرید CP کالاف · ${_fa(item['package_cp'])} CP',
-        'amount': item['total_price'],
-        'status': item['payment_status'] ?? item['status'] ?? 'pending',
-        'date': item['payment_date'] ?? item['created_at'],
-        'detail': item['transaction_ref'] ?? 'سفارش کالاف دیوتی موبایل',
-      });
-    }
     for (final item in _asMaps(data['baladiCoinRequests'])) {
       rows.add({
         'title': 'خرید سکه بلدی؟ · ${_fa(item['coins'])} سکه',
+        'source_id': item['id'],
         'amount': item['amount_toman'],
         'status': item['payment_status'] ?? item['status'] ?? 'pending',
         'date': item['reviewed_at'] ?? item['created_at'],
@@ -239,8 +237,11 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     }
     for (final item in _asMaps(data['bazaarPurchases'])) {
       rows.add({
-        'title': 'خرید درون‌برنامه‌ای بلدی؟ · ${_fa(item['coins'])} سکه',
-        'amount': null,
+        'title': item['diamonds'] != null && (item['diamonds'] as num) > 0
+            ? 'خرید الماس بلدی؟ · ${_fa(item['diamonds'])} الماس'
+            : 'خرید درون‌برنامه‌ای بلدی؟ · ${_fa(item['coins'])} سکه',
+        'source_id': item['id'],
+        'amount': _bazaarAmount(item['product_id']?.toString()),
         'status': item['status'] ?? 'credited',
         'date': item['credited_at'] ?? item['created_at'],
         'detail': 'بازار · ${item['product_id'] ?? 'بسته سکه'}',
@@ -253,6 +254,38 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         'status': item['payment_status'] ?? 'pending',
         'date': item['created_at'],
         'detail': item['website_url'] ?? item['plan_name'] ?? 'نگهداری وب‌سایت',
+      });
+    }
+
+    // Gateway attempts are the authoritative source for online payment outcomes,
+    // including failed, canceled, expired and still-pending transactions.
+    for (final item in _asMaps(data['zibalTransactions'])) {
+      final sourceId = item['source_id']?.toString();
+      if (sourceId != null && representedSourceIds.contains(sourceId)) continue;
+      final sourceType = (item['source_type'] ?? '').toString().toLowerCase();
+      final title = sourceType.contains('donat') || sourceType.contains('support') || sourceType.contains('contribution')
+          ? 'حمایت مالی از استودیو'
+          : sourceType.contains('baladi') || sourceType.contains('coin')
+              ? 'خرید سکه و الماس بلدی؟'
+              : sourceType.contains('plus')
+                  ? 'خرید عضویت پلاس+'
+                  : sourceType.contains('project')
+                      ? 'پرداخت پروژه'
+                      : 'پرداخت آنلاین';
+      final trackId = item['zibal_track_id']?.toString();
+      final refNumber = item['zibal_ref_number']?.toString();
+      final message = item['zibal_message']?.toString();
+      rows.add({
+        'title': title,
+        'amount': item['amount_toman'],
+        'status': item['status'] ?? 'pending',
+        'date': item['verified_at'] ?? item['updated_at'] ?? item['created_at'],
+        'detail': [
+          'زیبال',
+          if (trackId != null && trackId.isNotEmpty) 'کد پیگیری: $trackId',
+          if (refNumber != null && refNumber.isNotEmpty) 'شماره مرجع: $refNumber',
+          if (message != null && message.isNotEmpty) message,
+        ].join(' · '),
       });
     }
 
@@ -293,7 +326,6 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     addAll(plus['domains'], 'درخواست بررسی دامنه', (item) => item['desired_domain']?.toString() ?? _status(item['status']));
     final referral = data['referral'] is Map ? Map<String, dynamic>.from(data['referral']) : <String, dynamic>{};
     addAll(referral['invitations'], 'دعوت دوست', (item) => _status(item['status']));
-    addAll(data['codmOrders'], 'خرید CP کالاف', (item) => '${_fa(item['package_cp'])} CP · ${_status(item['payment_status'] ?? item['status'])}');
     addAll(data['baladiCoinRequests'], 'خرید سکه بلدی؟', (item) => '${_fa(item['coins'])} سکه · ${_status(item['payment_status'] ?? item['status'])}');
     addAll(data['websiteCareSubscriptions'], 'اشتراک نگهداری وب‌سایت', (item) => item['website_url']?.toString() ?? _status(item['status']));
 
@@ -303,6 +335,19 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       return right.compareTo(left);
     });
     return rows;
+  }
+
+  num? _bazaarAmount(String? productId) {
+    const prices = <String, int>{
+      'alishams_baladi_coin_1000': 20000,
+      'alishams_baladi_coin_2500': 45000,
+      'alishams_baladi_coin_6000': 162000,
+      'alishams_baladi_coin_12000': 225000,
+      'alishams_baladi_coin_25000': 455000,
+      'alishams_baladi_coin_100000': 1500000,
+      'alishams_baladi_diamond_10': 99000,
+    };
+    return prices[productId];
   }
 
   String _fa(dynamic value) => (int.tryParse(value?.toString() ?? '') ?? (value is num ? value.toInt() : 0)).toString().replaceAllMapped(
@@ -335,6 +380,13 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       'failed': 'ناموفق',
       'rejected': 'ردشده',
       'cancelled': 'لغوشده',
+      'canceled': 'لغوشده',
+      'requested': 'در انتظار پرداخت',
+      'processing': 'در حال پردازش',
+      'refunded': 'مستردشده',
+      'reversed': 'برگشت‌خورده',
+      'timeout': 'مهلت پرداخت تمام شد',
+      'aborted': 'لغوشده',
       'expired': 'منقضی‌شده',
       'active': 'فعال',
       'contacted': 'در حال هماهنگی',
@@ -466,7 +518,6 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       ..._items.map((item) => _recordCard(c, item['title']?.toString() ?? 'تراکنش', item['detail']?.toString() ?? '', item['amount'] == null ? '' : '${_fa(item['amount'])} تومان', _status(item['status']), _date(item['date']))),
       const SizedBox(height: 16),
       _actionButton(c, 'خرید سکه و الماس بلدی؟', () => _openWeb('فروشگاه بلدی؟', 'game-coins.html')),
-      _actionButton(c, 'خرید CP کالاف دیوتی موبایل', () => _openWeb('فروشگاه CP', 'codm-cp.html')),
     ];
   }
 
