@@ -8,6 +8,7 @@ import '../../services/bazaar_billing_service.dart';
 import '../../widgets/icon8_glyph.dart';
 import '../web/in_app_web_screen.dart';
 
+// Build verification after removing CODM CP from the app.
 class GameStoreScreen extends StatefulWidget {
   const GameStoreScreen({super.key});
   @override
