@@ -222,6 +222,104 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
     }
   }
 
+  String? codmBazaarProductId() {
+    const ids = <int, String>{
+      80: 'alishams_codm_cp_80',
+      160: 'alishams_codm_cp_160',
+      240: 'alishams_codm_cp_240',
+      320: 'alishams_codm_cp_320',
+      420: 'alishams_codm_cp_420',
+      880: 'alishams_codm_cp_880',
+      2400: 'alishams_codm_cp_2400',
+      5000: 'alishams_codm_cp_5000',
+      10800: 'alishams_codm_cp_10800',
+    };
+    return ids[selected];
+  }
+
+  Future<void> purchaseCodmWithBazaar() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null || client.auth.currentSession == null) {
+      throw Exception('برای خرید CP ابتدا وارد حساب کاربری شو.');
+    }
+    if (selected == null) throw Exception('ابتدا یک بسته CP انتخاب کن.');
+    if ([name.text, phone.text, gameEmail.text, gameName.text, gameLevel.text, gamePassword.text]
+        .any((v) => v.trim().isEmpty)) {
+      throw Exception('اطلاعات ضروری اکانت کالاف را کامل کن.');
+    }
+    if (!credentialConsent || !confirmInfo) {
+      throw Exception('تأیید دسترسی موقت و صحت اطلاعات الزامی است.');
+    }
+    if (twoFactor && !otpReady) {
+      throw Exception('برای دریافت کد دومرحله‌ای باید در دسترس باشی.');
+    }
+    final productId = codmBazaarProductId();
+    if (productId == null) throw Exception('شناسه بسته CP معتبر نیست.');
+
+    await BazaarBillingService.connect();
+    Map<String, String>? purchase;
+    final previous = await BazaarBillingService.purchasedProducts();
+    for (final item in previous) {
+      if (item['productId'] == productId &&
+          item['developerPayload'] == 'codm:' + user.id) {
+        purchase = item;
+        break;
+      }
+    }
+    purchase ??= await BazaarBillingService.purchase(
+      productId: productId,
+      developerPayload: 'codm:' + user.id,
+    );
+    final token = purchase['purchaseToken'] ?? '';
+    if (token.isEmpty) throw Exception('توکن خرید از بازار دریافت نشد.');
+
+    final response = await client.functions.invoke(
+      'mobile-codm-bazaar-purchase',
+      headers: const {'Origin': 'https://alishams.ir'},
+      body: {
+        'product_id': productId,
+        'purchase_token': token,
+        'order_id': purchase['orderId'] ?? '',
+        'developer_payload': purchase['developerPayload'] ?? '',
+        'package_cp': selected,
+        'full_name': name.text.trim(),
+        'phone': phone.text.trim(),
+        'game_account_email': gameEmail.text.trim(),
+        'game_account_name': gameName.text.trim(),
+        'game_account_level': gameLevel.text.trim(),
+        'game_account_password': gamePassword.text,
+        'player_uid': uid.text.trim(),
+        'region': region,
+        'two_factor_enabled': twoFactor,
+        'customer_online_for_otp': otpReady,
+        'account_access_consent': credentialConsent,
+      },
+    );
+    final data = response.data;
+    if (response.status < 200 || response.status >= 300 || data is! Map || data['ok'] != true) {
+      throw Exception(data is Map
+          ? (data['error'] ?? 'تأیید خرید بازار انجام نشد.').toString()
+          : 'پاسخ سرور خرید بازار معتبر نیست.');
+    }
+
+    var consumed = true;
+    try {
+      await BazaarBillingService.consume(token);
+    } catch (_) {
+      consumed = false;
+    }
+    final order = data['order'];
+    final orderId = order is Map ? (order['id'] ?? '').toString() : '';
+    gamePassword.clear();
+    message(
+      'پرداخت بازار تأیید شد و سفارش ' +
+      (orderId.isEmpty ? 'CP' : orderId.substring(0, orderId.length < 8 ? orderId.length : 8).toUpperCase()) +
+      ' ثبت شد. شارژ CP پس از بررسی و انجام سفارش تکمیل می‌شود.' +
+      (consumed ? '' : ' تکمیل خرید در بازار در تلاش بعدی انجام می‌شود.'),
+    );
+  }
+
   Future<void> submitCodm() async {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) throw Exception('برای ثبت سفارش وارد حساب کاربری شو.');
@@ -299,7 +397,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
     }
     setState(() {busy = true; notice = null;});
     try {
-      if (codm) { await submitCodm(); }
+      if (codm) {\n        if (paymentMethod == 'cafebazaar') { await purchaseCodmWithBazaar(); }\n        else { await submitCodm(); }\n      }
       else {
         if (productType != 'diamonds' && selected == null) throw Exception('ابتدا یک بسته انتخاب کن.');
         if (paymentMethod == 'cafebazaar') {
@@ -361,10 +459,14 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         const SizedBox(height:10),
         Text('روش پرداخت',style:TextStyle(color:c.ink,fontWeight:FontWeight.w900)),
         const SizedBox(height:8),
-        if (!codm) ...[
-          methodTile(c,'cafebazaar','پرداخت درون‌برنامه‌ای بازار','پرداخت مستقیم و شارژ خودکار موجودی',Icons.storefront_outlined),
-          const SizedBox(height:8),
-        ],
+        methodTile(
+          c,
+          'cafebazaar',
+          codm ? 'پرداخت سفارش CP با بازار' : 'پرداخت درون‌برنامه‌ای بازار',
+          codm ? 'پرداخت مستقیم در بازار و ثبت خودکار سفارش' : 'پرداخت مستقیم و شارژ خودکار موجودی',
+          Icons.storefront_outlined,
+        ),
+        const SizedBox(height:8),
         methodTile(c,'zibal','پرداخت آنلاین با زیبال','درگاه امن و ثبت خودکار نتیجه',Icons.lock_outline),
         const SizedBox(height:8),
         methodTile(c,'card_transfer','کارت‌به‌کارت و ارسال رسید','بارگذاری رسید و بررسی مدیریت',Icons.receipt_long_outlined),
@@ -384,7 +486,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         ])),
         if(notice!=null) Padding(padding:const EdgeInsets.only(top:12),child:Text(notice!,style:TextStyle(color:noticeError?c.danger:c.success,fontSize:11,height:1.7))),
         const SizedBox(height:14),
-        FilledButton.icon(onPressed:busy?null:submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline),label:Text(busy?'در حال ثبت سفارش…':paymentMethod=='zibal'?'ثبت سفارش و پرداخت امن':'ثبت سفارش و ارسال رسید'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:const Color(0xFFB8F36B),foregroundColor:const Color(0xFF10170A))),
+        FilledButton.icon(onPressed:busy?null:submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline),label:Text(busy?'در حال ثبت سفارش…':paymentMethod=='cafebazaar'?'پرداخت با بازار':paymentMethod=='zibal'?'ثبت سفارش و پرداخت امن':'ثبت سفارش و ارسال رسید'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:const Color(0xFFB8F36B),foregroundColor:const Color(0xFF10170A))),
         const SizedBox(height:12),
         Text('قیمت نهایی و وضعیت پرداخت در سمت سرور اعتبارسنجی می‌شود.',textAlign:TextAlign.center,style:TextStyle(color:c.muted,fontSize:10)),
       ]))
