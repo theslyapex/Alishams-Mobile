@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_colors.dart';
+import '../../services/bazaar_billing_service.dart';
 import '../../widgets/icon8_glyph.dart';
 import '../web/in_app_web_screen.dart';
 
@@ -113,6 +114,80 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
     if (uri == null || uri.scheme != 'https') throw Exception('لینک پرداخت معتبر دریافت نشد.');
     if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => InAppWebScreen(title:'پرداخت امن زیبال',url:uri.toString())));
+  }
+
+  String? baladiBazaarProductId() {
+    if (productType == 'diamonds') return 'alishams_baladi_diamond_10';
+    const ids = <int, String>{
+      1000: 'alishams_baladi_coin_1000',
+      2500: 'alishams_baladi_coin_2500',
+      6000: 'alishams_baladi_coin_6000',
+      12000: 'alishams_baladi_coin_12000',
+      25000: 'alishams_baladi_coin_25000',
+      100000: 'alishams_baladi_coin_100000',
+    };
+    return ids[selected];
+  }
+
+  Future<void> purchaseBaladiWithBazaar() async {
+    final client = Supabase.instance.client;
+    final user = client.auth.currentUser;
+    if (user == null || client.auth.currentSession == null) {
+      throw Exception('برای خرید سکه یا الماس ابتدا وارد حساب کاربری شو.');
+    }
+    final productId = baladiBazaarProductId();
+    if (productId == null) throw Exception('ابتدا یک بسته معتبر انتخاب کن.');
+    await BazaarBillingService.connect();
+
+    Map<String, String>? purchase;
+    final previous = await BazaarBillingService.purchasedProducts();
+    for (final item in previous) {
+      if (item['productId'] == productId &&
+          item['developerPayload'] == 'baladi:' + user.id) {
+        purchase = item;
+        break;
+      }
+    }
+    purchase ??= await BazaarBillingService.purchase(
+      productId: productId,
+      developerPayload: 'baladi:' + user.id,
+    );
+    final token = purchase['purchaseToken'] ?? '';
+    if (token.isEmpty) throw Exception('توکن خرید از بازار دریافت نشد.');
+
+    final response = await client.functions.invoke(
+      'mobile-baladi-bazaar-purchase',
+      headers: const {'Origin': 'https://alishams.ir'},
+      body: {
+        'product_id': productId,
+        'purchase_token': token,
+        'order_id': purchase['orderId'] ?? '',
+        'developer_payload': purchase['developerPayload'] ?? '',
+      },
+    );
+    final data = response.data;
+    if (response.status < 200 || response.status >= 300 || data is! Map || data['ok'] != true) {
+      throw Exception(data is Map ? (data['error'] ?? 'تأیید خرید بازار انجام نشد.').toString() : 'پاسخ سرور خرید معتبر نیست.');
+    }
+
+    var consumed = true;
+    if (data['consume_required'] == true) {
+      try {
+        await BazaarBillingService.consume(token);
+      } catch (_) {
+        consumed = false;
+      }
+    }
+    final addedCoins = (data['coins_added'] as num?)?.toInt() ?? 0;
+    final addedDiamonds = (data['diamonds_added'] as num?)?.toInt() ?? 0;
+    final currentCoins = (data['coins'] as num?)?.toInt() ?? 0;
+    final currentDiamonds = (data['diamonds'] as num?)?.toInt() ?? 0;
+    message(
+      (addedCoins > 0 ? ' $addedCoins سکه' : '') +
+      (addedDiamonds > 0 ? ' $addedDiamonds الماس' : '') +
+      ' به حساب بازی اضافه شد. موجودی: $currentCoins سکه و $currentDiamonds الماس.' +
+      (consumed ? '' : ' تکمیل خرید در بازار در تلاش بعدی انجام می‌شود.'),
+    );
   }
 
   Future<void> submitBaladi() async {
@@ -227,7 +302,11 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
       if (codm) { await submitCodm(); }
       else {
         if (productType != 'diamonds' && selected == null) throw Exception('ابتدا یک بسته انتخاب کن.');
-        await submitBaladi();
+        if (paymentMethod == 'cafebazaar') {
+          await purchaseBaladiWithBazaar();
+        } else {
+          await submitBaladi();
+        }
       }
     } catch (e) { message(e.toString().replaceFirst('Exception: ',''),error:true); }
     finally { if (mounted) setState(() => busy = false); }
@@ -282,6 +361,10 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         const SizedBox(height:10),
         Text('روش پرداخت',style:TextStyle(color:c.ink,fontWeight:FontWeight.w900)),
         const SizedBox(height:8),
+        if (!codm) ...[
+          methodTile(c,'cafebazaar','پرداخت درون‌برنامه‌ای بازار','پرداخت مستقیم و شارژ خودکار موجودی',Icons.storefront_outlined),
+          const SizedBox(height:8),
+        ],
         methodTile(c,'zibal','پرداخت آنلاین با زیبال','درگاه امن و ثبت خودکار نتیجه',Icons.lock_outline),
         const SizedBox(height:8),
         methodTile(c,'card_transfer','کارت‌به‌کارت و ارسال رسید','بارگذاری رسید و بررسی مدیریت',Icons.receipt_long_outlined),
