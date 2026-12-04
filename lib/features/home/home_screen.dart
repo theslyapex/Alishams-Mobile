@@ -266,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
-        height: 258,
+        height: 280,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: Colors.white.withValues(alpha: .14)),
@@ -338,7 +338,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             const Icon(Icons.auto_awesome, color: Color(0xFF58D9EE), size: 18),
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Text(
                           'ایده‌ات را\nبه تجربه‌ای دیجیتال تبدیل کن.',
                           textAlign: TextAlign.right,
@@ -348,7 +348,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           'از طراحی وب‌سایت تا راهکارهای خلاقانه دیجیتال',
                           textAlign: TextAlign.right,
@@ -357,7 +357,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             height: 1.7,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                         Align(
                           alignment: Alignment.centerRight,
                           child: FilledButton.icon(
