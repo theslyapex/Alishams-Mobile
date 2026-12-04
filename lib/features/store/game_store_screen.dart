@@ -210,8 +210,22 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
     } finally { http.close(force: true); }
   }
 
+  Future<bool> vpnDetected() async {
+    try {
+      final interfaces = await NetworkInterface.list(includeLoopback: false);
+      final pattern = RegExp(r'(tun|tap|ppp|wg|ipsec|vpn|utun|tailscale|wireguard|zerotier)', caseSensitive: false);
+      return interfaces.any((item) => pattern.hasMatch(item.name));
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> submit() async {
     if (busy) return;
+    if (paymentMethod == 'zibal' && await vpnDetected()) {
+      message('برای پرداخت آنلاین، فیلترشکن را خاموش کن و دوباره تلاش کن.', error: true);
+      return;
+    }
     setState(() {busy = true; notice = null;});
     try {
       if (codm) { await submitCodm(); }
