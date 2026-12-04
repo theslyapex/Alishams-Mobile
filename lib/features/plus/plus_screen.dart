@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/bazaar_billing_service.dart';
 import '../../theme/app_colors.dart';
 
 class PlusScreen extends StatefulWidget {
@@ -19,7 +20,7 @@ class _PlusScreenState extends State<PlusScreen> {
   static const String _cardOwner = 'علی شمس الدینی';
 
   Map<String,dynamic>? _data;
-  bool _loading=true, _busy=false, _level3Approved=false, _levelLoading=true;
+  bool _loading=true, _busy=false, _bazaarBusy=false, _level3Approved=false, _levelLoading=true;
   String? _error, _levelMessage;
   XFile? _receipt;
   final _reel=TextEditingController();
@@ -67,6 +68,64 @@ class _PlusScreenState extends State<PlusScreen> {
     } catch(_){
       if(mounted)setState(()=>{_level3Approved=false,_levelMessage='امکان بررسی سطح حساب وجود ندارد. برای جلوگیری از ثبت درخواست ناقص، ارسال رسید تا زمان تأیید سطح ۳ غیرفعال است.'});
     } finally {if(mounted)setState(()=>_levelLoading=false);}
+  }
+
+  Future<void> _buyWithBazaar() async {
+    if (_busy || _bazaarBusy) return;
+    final user = Supabase.instance.client.auth.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید پلاس+ ابتدا وارد حساب کاربری شو.')));
+      return;
+    }
+    if (!_level3Approved) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید پلاس+ باید سطح ۳ حساب تأیید شده باشد.')));
+      return;
+    }
+    setState(() => _bazaarBusy = true);
+    try {
+      await BazaarBillingService.connect();
+      final purchase = await BazaarBillingService.purchase(
+        productId: 'alishams_plus_30d',
+        developerPayload: 'alishams:' + user.id,
+      );
+      final token = purchase['purchaseToken'] ?? '';
+      if (token.isEmpty) throw Exception('توکن خرید از بازار دریافت نشد.');
+      final response = await Supabase.instance.client.functions.invoke(
+        'mobile-plus-bazaar-purchase',
+        headers: {'Origin': 'https://alishams.ir'},
+        body: {
+          'product_id': 'alishams_plus_30d',
+          'purchase_token': token,
+          'order_id': purchase['orderId'] ?? '',
+          'developer_payload': purchase['developerPayload'] ?? '',
+        },
+      );
+      final data = response.data;
+      if (response.status < 200 || response.status >= 300 || data is! Map || data['ok'] != true) {
+        throw Exception(data is Map ? (data['error'] ?? 'تأیید خرید بازار انجام نشد.').toString() : 'پاسخ سرور خرید معتبر نیست.');
+      }
+      var consumed = true;
+      if (data['consume_required'] == true) {
+        try {
+          await BazaarBillingService.consume(token);
+        } catch (_) {
+          consumed = false;
+        }
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(consumed
+            ? 'پرداخت تأیید شد و عضویت پلاس+ فعال شد.'
+            : 'پرداخت تأیید و عضویت فعال شد؛ تکمیل خرید در بازار در تلاش بعدی انجام می‌شود.'),
+      ));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
+    } finally {
+      if (mounted) setState(() => _bazaarBusy = false);
+    }
   }
 
   Future<void> _pickReceipt() async {
@@ -179,8 +238,14 @@ class _PlusScreenState extends State<PlusScreen> {
           const SizedBox(height:8),
           Text('۲٬۸۹۰٬۰۰۰ تومان',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900,color:c.secondary)),
           Text('برای یک دوره ۳۰ روزه • بدون تمدید خودکار',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
+          const SizedBox(height:14),
+          SizedBox(width:double.infinity,child:FilledButton.icon(
+            onPressed:_bazaarBusy||_busy||_levelLoading||!_level3Approved?null:_buyWithBazaar,
+            icon:_bazaarBusy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.storefront_outlined),
+            label:Text(_bazaarBusy?'در حال بررسی خرید…':'پرداخت امن با بازار'),
+          )),
           const SizedBox(height:16),
-          Text('اطلاعات واریز',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          Text('یا پرداخت کارت‌به‌کارت',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
           const SizedBox(height:8),
           Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:c.background,borderRadius:BorderRadius.circular(15),border:Border.all(color:c.line)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('شماره کارت',style:TextStyle(color:c.muted,fontSize:12)),
