@@ -45,6 +45,26 @@ async function validatePurchase(productId: string, token: string) {
   return { response, data: safeJson(await response.text()) };
 }
 
+async function requireMfaIfEnrolled(authClient: any, token: string) {
+  const [
+    { data: claimsData, error: claimsError },
+    { data: factorsData, error: factorsError },
+  ] = await Promise.all([
+    authClient.auth.getClaims(token),
+    authClient.auth.mfa.listFactors(),
+  ]);
+  if (claimsError || factorsError) {
+    return { ok: false, status: 503, message: "بررسی امنیت نشست انجام نشد؛ دوباره تلاش کن." };
+  }
+  const factors = [...(factorsData?.totp || []), ...(factorsData?.phone || [])];
+  const enrolled = factors.some((factor: any) => factor.status === "verified");
+  const aal = (claimsData?.claims as Record<string, unknown> | undefined)?.aal;
+  if (enrolled && aal !== "aal2") {
+    return { ok: false, status: 403, message: "برای ادامه، ابتدا کد تأیید دومرحله‌ای را وارد کن." };
+  }
+  return { ok: true, status: 200, message: "" };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") || "";
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
@@ -69,6 +89,9 @@ Deno.serve(async (req: Request) => {
     if (authError || !user?.id || !user.email) {
       return out({ ok: false, error: "برای خرید پلاس+ وارد حساب کاربری شو." }, 401, origin);
     }
+
+    const mfa = await requireMfaIfEnrolled(auth, jwt);
+    if (!mfa.ok) return out({ ok: false, error: mfa.message }, mfa.status, origin);
 
     const { data: levelData, error: levelError } = await auth.rpc("get_my_account_level_status");
     if (levelError) {
