@@ -1,9 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -62,31 +62,33 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     }
   }
 
-  Future<void> _uploadReceipt(Map<String,dynamic> project) async {
-    final id = (project['id'] ?? '').toString();
+  Future<void> _payProject(Map<String,dynamic> project) async {
+    final token = Supabase.instance.client.auth.currentSession?.accessToken;
+    final projectId = (project['id'] ?? '').toString();
+    if (token == null || token.isEmpty) { _message('برای پرداخت ابتدا وارد حساب کاربری شو.'); return; }
+    if (projectId.isEmpty) { _message('شناسه پروژه معتبر نیست.'); return; }
+    setState(() => _loading = true);
+    final client = HttpClient();
     try {
-      final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1800, maxHeight: 1800);
-      if (image == null || !mounted) return;
-      final bytes = await image.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        _message('حجم تصویر باید حداکثر ۵ مگابایت باشد.');
-        return;
-      }
-      final ext = image.name.toLowerCase();
-      final mime = ext.endsWith('.png') ? 'image/png' : (ext.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
-      setState(() => _loading = true);
-      final result = await _invoke('upload_payment_receipt', {
-        'project_id': id,
-        'mime_type': mime,
-        'image_base64': 'data:$mime;base64,${base64Encode(bytes)}',
-      });
-      if (!mounted) return;
-      _message(result['message']?.toString() ?? 'رسید برای بررسی ارسال شد.');
-      await _load();
+      final request = await client.postUrl(Uri.parse('https://api.alishams.ir/create.php'));
+      request.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
+      request.headers.set('apikey', 'sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB');
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.add(utf8.encode(jsonEncode({'source_type': 'client_project', 'source_id': projectId})));
+      final response = await request.close();
+      final raw = await utf8.decoder.bind(response).join();
+      final decoded = jsonDecode(raw);
+      final data = decoded is Map ? Map<String,dynamic>.from(decoded) : <String,dynamic>{};
+      final paymentUrl = Uri.tryParse((data['payment_url'] ?? '').toString());
+      if (response.statusCode < 200 || response.statusCode >= 300 || data['ok'] != true || paymentUrl == null || !paymentUrl.hasScheme) throw Exception(data['error']?.toString() ?? 'ایجاد پرداخت زیبال انجام نشد.');
+      final opened = await launchUrl(paymentUrl, mode: LaunchMode.externalApplication);
+      if (!opened) throw Exception('بازکردن درگاه پرداخت انجام نشد.');
+      if (mounted) _message('درگاه زیبال باز شد. پس از پرداخت به اپلیکیشن برگرد و وضعیت پروژه را تازه‌سازی کن.');
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-      _message(e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) _message(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -245,8 +247,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   Widget _projectCard(BuildContext context, AppColors c, Map<String,dynamic> p) {
     final id = (p['id'] ?? '').toString();
     final payments = _payments.where((x)=>x['project_id']==id).toList();
-    final files = _files.where((x)=>x['project_id']==id).toList();
-    final receipts = files.where((x)=>(x['file_name']??'').toString().startsWith('رسید کارت‌به‌کارت') || (x['description']??'').toString().contains('رسید پرداخت کارت‌به‌کارت')).toList();
+    final files = _files.where((x)=>x['project_id']==id && !((x['file_name']??'').toString().contains('رسید') || (x['description']??'').toString().contains('رسید پرداخت'))).toList();
     final history = _history.where((x)=>x['project_id']==id).toList();
     final total = (p['payable_amount'] as num?)?.toDouble() ?? ((p['total_price'] as num?)?.toDouble() ?? 0);
     final paid = (p['paid_amount'] as num?)?.toDouble() ?? 0;
@@ -319,13 +320,9 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ],
         if (files.isNotEmpty) ...[
           const SizedBox(height:14),
-          Text('فایل‌ها و رسیدها',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          Text('فایل‌های پروژه',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
           const SizedBox(height:7),
           ...files.map((file) => _projectFileItem(context, c, file)),
-        ],
-        if (receipts.isNotEmpty) ...[
-          const SizedBox(height:3),
-          Text('${receipts.length} رسید ثبت‌شده در سوابق پروژه',style:Theme.of(context).textTheme.labelSmall?.copyWith(color:c.muted)),
         ],
         if (hasBalance) ...[
           const SizedBox(height:16),
@@ -333,24 +330,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             padding:const EdgeInsets.all(14),
             decoration:BoxDecoration(color:c.background,borderRadius:BorderRadius.circular(16),border:Border.all(color:c.line)),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('پرداخت کارت‌به‌کارت',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
-              const SizedBox(height:8),
-              Text('شماره کارت',style:Theme.of(context).textTheme.labelSmall?.copyWith(color:c.muted)),
-              const SizedBox(height:4),
-              Row(children:[
-                const Expanded(child:Text('6219 8619 2709 9035',textDirection:ui.TextDirection.ltr,style:TextStyle(fontWeight:FontWeight.w800,letterSpacing:.5))),
-                IconButton(tooltip:'کپی شماره کارت',onPressed:()=>Clipboard.setData(const ClipboardData(text:'6219861927099035')).then((_){_message('شماره کارت کپی شد.');}),icon:const Icon(Icons.copy_rounded,size:18)),
-              ]),
-              Text('به نام: علی شمس الدینی',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
-              const SizedBox(height:8),
-              Text('پس از انتقال وجه، تصویر رسید را ارسال کن. پرداخت تا زمان بررسی مدیر به‌عنوان پرداخت تأییدشده محاسبه نمی‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.8)),
-              const SizedBox(height:10),
-              SizedBox(width:double.infinity,child:OutlinedButton.icon(
-                onPressed:()=>_uploadReceipt(p),
-                icon:const Icon(Icons.upload_file_rounded),
-                label:const Text('انتخاب و ارسال تصویر رسید'),
-              )),
-              Text('JPG، PNG یا WebP · حداکثر ۵ مگابایت',style:Theme.of(context).textTheme.labelSmall?.copyWith(color:c.muted)),
+              Text('پرداخت آنلاین زیبال',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+              const SizedBox(height:7),
+              Text('مانده پروژه را از طریق درگاه امن زیبال پرداخت کن. پس از تأیید خودکار تراکنش، وضعیت مالی پروژه به‌روزرسانی می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.8)),
+              const SizedBox(height:12),
+              SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_loading?null:()=>_payProject(p),icon:const Icon(Icons.lock_rounded),label:const Text('پرداخت آنلاین با زیبال'))),
             ]),
           ),
         ] else if (status!='cancelled') ...[
