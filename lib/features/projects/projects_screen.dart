@@ -257,7 +257,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     final id = (p['id'] ?? '').toString();
     final payments = _payments.where((x)=>x['project_id']==id).toList();
     final files = _files.where((x)=>x['project_id']==id).toList();
-    final receipts = files.where((x)=>(x['file_name']??'').toString().startsWith('رسید کارت‌به‌کارت') || (x['description']??'').toString().contains('رسید پرداخت کارت‌به‌کارت')).toList();
     final history = _history.where((x)=>x['project_id']==id).toList();
     final total = (p['payable_amount'] as num?)?.toDouble() ?? ((p['total_price'] as num?)?.toDouble() ?? 0);
     final paid = (p['paid_amount'] as num?)?.toDouble() ?? 0;
@@ -333,10 +332,6 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
           Text('فایل‌ها و اسناد',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
           const SizedBox(height:7),
           ...files.map((file) => _projectFileItem(context, c, file)),
-        ],
-        if (receipts.isNotEmpty) ...[
-          const SizedBox(height:3),
-          Text('${receipts.length} رسید ثبت‌شده در سوابق پروژه',style:Theme.of(context).textTheme.labelSmall?.copyWith(color:c.muted)),
         ],
         if (hasBalance) ...[
           const SizedBox(height:16),
