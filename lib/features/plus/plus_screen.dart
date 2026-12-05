@@ -1,11 +1,7 @@
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../services/bazaar_billing_service.dart';
+import '../web/in_app_web_screen.dart';
 import '../../theme/app_colors.dart';
 
 class PlusScreen extends StatefulWidget {
@@ -16,13 +12,10 @@ class PlusScreen extends StatefulWidget {
 
 class _PlusScreenState extends State<PlusScreen> {
   static const int _price = 2890000;
-  static const String _cardNumber = '6219861927099035';
-  static const String _cardOwner = 'علی شمس الدینی';
 
   Map<String,dynamic>? _data;
-  bool _loading=true, _busy=false, _bazaarBusy=false, _level3Approved=false, _levelLoading=true;
+  bool _loading=true, _busy=false, _level3Approved=false, _levelLoading=true;
   String? _error, _levelMessage;
-  XFile? _receipt;
   final _reel=TextEditingController();
   final _brand=TextEditingController();
   final _domain=TextEditingController();
@@ -57,8 +50,8 @@ class _PlusScreenState extends State<PlusScreen> {
       final status=data is Map ? (data['level3_status']??'').toString() : '';
       final approved=level==3&&status=='approved';
       String message;
-      if(approved){message='سطح ۳ حساب شما تأیید شده است؛ امکان ارسال رسید فراهم است.';}
-      else if(status=='pending'){message='درخواست ارتقای سطح ۳ در انتظار بررسی مدیریت است. پس از تأیید می‌توانی رسید پرداخت را ارسال کنی.';}
+      if(approved){message='سطح ۳ حساب شما تأیید شده است؛ امکان خرید پلاس+ با درگاه زیبال فراهم است.';}
+      else if(status=='pending'){message='درخواست ارتقای سطح ۳ در انتظار بررسی مدیریت است.';}
       else if(status=='rejected'){message='درخواست سطح ۳ تأیید نشده است. توضیح مدیریت را در پروفایل حساب بررسی کن.';}
       else if(level==0){message='ابتدا ایمیل حساب کاربری را تأیید کن تا به سطح ۱ برسی.';}
       else if(level==1){message='برای ارتقا به سطح ۲، حساب GitHub را از بخش «ارتقای سطح حساب» در پروفایل متصل و تأیید کن.';}
@@ -70,121 +63,29 @@ class _PlusScreenState extends State<PlusScreen> {
     } finally {if(mounted)setState(()=>_levelLoading=false);}
   }
 
-  Future<void> _buyWithBazaar() async {
-    if (_busy || _bazaarBusy) return;
-    final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) {
+  Future<void> _buyWithZibal() async {
+    if (_busy || _levelLoading || !_level3Approved) return;
+    if (Supabase.instance.client.auth.currentUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید پلاس+ ابتدا وارد حساب کاربری شو.')));
       return;
     }
-    if (!_level3Approved) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید پلاس+ باید سطح ۳ حساب تأیید شده باشد.')));
-      return;
-    }
-    setState(() => _bazaarBusy = true);
+    setState(() => _busy = true);
     try {
-      await BazaarBillingService.connect();
-      final previousPurchases = await BazaarBillingService.purchasedProducts();
-      Map<String, String>? purchase;
-      for (final item in previousPurchases) {
-        if (item['productId'] == 'alishams_plus_30d' &&
-            item['developerPayload'] == 'alishams:' + user.id) {
-          purchase = item;
-          break;
-        }
-      }
-      purchase ??= await BazaarBillingService.purchase(
-        productId: 'alishams_plus_30d',
-        developerPayload: 'alishams:' + user.id,
-      );
-      final token = purchase['purchaseToken'] ?? '';
-      if (token.isEmpty) throw Exception('توکن خرید از بازار دریافت نشد.');
-      final response = await Supabase.instance.client.functions.invoke(
-        'mobile-plus-bazaar-purchase',
-        headers: {'Origin': 'https://alishams.ir'},
-        body: {
-          'product_id': 'alishams_plus_30d',
-          'purchase_token': token,
-          'order_id': purchase['orderId'] ?? '',
-          'developer_payload': purchase['developerPayload'] ?? '',
-        },
-      );
-      final data = response.data;
-      if (response.status < 200 || response.status >= 300 || data is! Map || data['ok'] != true) {
-        throw Exception(data is Map ? (data['error'] ?? 'تأیید خرید بازار انجام نشد.').toString() : 'پاسخ سرور خرید معتبر نیست.');
-      }
-      var consumed = true;
-      if (data['consume_required'] == true) {
-        try {
-          await BazaarBillingService.consume(token);
-        } catch (_) {
-          consumed = false;
-        }
-      }
-      await _load();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(consumed
-            ? 'پرداخت تأیید شد و عضویت پلاس+ فعال شد.'
-            : 'پرداخت تأیید و عضویت فعال شد؛ تکمیل خرید در بازار در تلاش بعدی انجام می‌شود.'),
+      await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => const InAppWebScreen(
+          title: 'خرید پلاس+ با زیبال',
+          url: 'https://alishams.ir/plus',
+        ),
       ));
+      await _load();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
       );
     } finally {
-      if (mounted) setState(() => _bazaarBusy = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
-
-  Future<void> _pickReceipt() async {
-    try {
-      final file=await ImagePicker().pickImage(source:ImageSource.gallery,imageQuality:88);
-      if(file==null)return;
-      final bytes=await file.length();
-      if(bytes>5*1024*1024){
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('حجم تصویر رسید باید حداکثر ۵ مگابایت باشد.')));
-        return;
-      }
-      final ext=file.name.toLowerCase();
-      if(!(ext.endsWith('.jpg')||ext.endsWith('.jpeg')||ext.endsWith('.png')||ext.endsWith('.webp'))){
-        if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('فقط تصویر JPG، PNG یا WebP پذیرفته می‌شود.')));
-        return;
-      }
-      if(mounted)setState(()=>_receipt=file);
-    } catch(e) {
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('انتخاب تصویر انجام نشد: $e')));
-    }
-  }
-
-  Future<void> _submitReceipt() async {
-    final file=_receipt;
-    if(file==null||!_level3Approved)return;
-    setState(()=>_busy=true);
-    try {
-      final bytes=await file.readAsBytes();
-      final mime=file.name.toLowerCase().endsWith('.png')?'image/png':file.name.toLowerCase().endsWith('.webp')?'image/webp':'image/jpeg';
-      final r=await Supabase.instance.client.functions.invoke(
-        'mobile-plus-api',
-        headers:{'Origin':'https://alishams.ir'},
-        body:{'action':'manual_submit','mime_type':mime,'image_base64':base64Encode(bytes)},
-      );
-      final d=r.data;
-      if(r.status<200||r.status>=300||d is! Map||d['ok']!=true)throw Exception(d is Map?(d['error']??'ارسال رسید انجام نشد.').toString():'پاسخ نامعتبر');
-      if(!mounted)return;
-      setState(()=>_receipt=null);
-      await _load();
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('رسید با موفقیت ثبت شد و در انتظار بررسی مدیریت است.')));
-    }catch(e){
-      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));
-    }finally{if(mounted)setState(()=>_busy=false);}
-  }
-
-  Future<void> _copyCard() async {
-    await Clipboard.setData(const ClipboardData(text:_cardNumber));
-    if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('شماره کارت کپی شد.')));
-  }
-
 
   Future<void> _submitDomain() async {
     final brand=_brand.text.trim(),domain=_domain.text.trim().toLowerCase(),order=_relatedOrder.text.trim();
@@ -225,11 +126,6 @@ class _PlusScreenState extends State<PlusScreen> {
     final domains=(_data?['domains'] as List? ?? const []);
     final reelUsed=(_data?['reel_quota_used'] as num?)?.toInt()??0;
     final reelLimit=(_data?['reel_quota_limit'] as num?)?.toInt()??30;
-    final latest=_data?['latest_manual_payment'] as Map?;
-    final manualHistory=history.where((x)=>x is Map&&x['payment_provider']=='card_transfer').toList();
-    final latestNote=manualHistory.isNotEmpty?(manualHistory.first as Map)['admin_note']?.toString():null;
-    final pending=latest?['payment_status']=='pending';
-    final failed=latest?['payment_status']=='failed';
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
       backgroundColor:c.background,
       appBar:AppBar(title:const Text('عضویت پلاس+'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded))]),
@@ -238,7 +134,7 @@ class _PlusScreenState extends State<PlusScreen> {
         _panel(c,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.workspace_premium_rounded,color:c.tertiary,size:32),const SizedBox(width:10),Expanded(child:Text(active?'عضویت پلاس فعال است':'عضویت پلاس فعال نیست',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)))]),
           const SizedBox(height:12),
-          Text(active?'مزایای عضویت برای این حساب فعال است.':'می‌توانی با پرداخت امن بازار فوراً فعال‌سازی کنی یا از روش کارت‌به‌کارت و بررسی رسید استفاده کنی.',style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:c.muted,height:1.7)),
+          Text(active?'مزایای عضویت برای این حساب فعال است.':'برای خرید یا تمدید عضویت از درگاه آنلاین زیبال استفاده کن.',style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:c.muted,height:1.7)),
           if(active)...[const SizedBox(height:12),_line('درصد تخفیف فعلی','${m?['discount_percent']??10}٪',c),_line('تعداد استفاده از تخفیف','${m?['discount_use_count']??0}',c),_line('پایان اعتبار',end==null?'ثبت نشده':'${end.year}/${end.month.toString().padLeft(2,'0')}/${end.day.toString().padLeft(2,'0')}',c),_line('سهمیه درخواست بازدید','${reelUsed} از ${reelLimit} درخواست در این دوره',c)],
         ])),
         const SizedBox(height:14),
@@ -249,37 +145,14 @@ class _PlusScreenState extends State<PlusScreen> {
           Text('برای یک دوره ۳۰ روزه • بدون تمدید خودکار',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
           const SizedBox(height:14),
           SizedBox(width:double.infinity,child:FilledButton.icon(
-            onPressed:_bazaarBusy||_busy||_levelLoading||!_level3Approved?null:_buyWithBazaar,
-            icon:_bazaarBusy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.storefront_outlined),
-            label:Text(_bazaarBusy?'در حال بررسی خرید…':'پرداخت امن با بازار'),
+            onPressed:_busy||_levelLoading||!_level3Approved?_buyWithZibal:_buyWithZibal,
+            icon:_busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline_rounded),
+            label:Text(_busy?'در حال انتقال به درگاه…':'پرداخت آنلاین با زیبال'),
           )),
-          const SizedBox(height:16),
-          Text('یا پرداخت کارت‌به‌کارت',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
-          const SizedBox(height:8),
-          Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:c.background,borderRadius:BorderRadius.circular(15),border:Border.all(color:c.line)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text('شماره کارت',style:TextStyle(color:c.muted,fontSize:12)),
-            const SizedBox(height:5),
-            SelectableText('6219 8619 2709 9035',style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w900,letterSpacing:1)),
-            Text('به نام: علی شمس الدینی',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
-            Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:_copyCard,icon:const Icon(Icons.copy_rounded,size:17),label:const Text('کپی شماره کارت'))),
-          ])),
           const SizedBox(height:12),
           if(_levelLoading)const LinearProgressIndicator(),
           if(!_levelLoading&&!_level3Approved)_notice(c,_levelMessage??'برای خرید پلاس+ سطح ۳ حساب لازم است.',Icons.lock_outline_rounded),
-          if(_level3Approved&&!pending)...[
-            if(failed&&latestNote!=null&&latestNote.isNotEmpty)_notice(c,'رسید قبلی تأیید نشد: $latestNote',Icons.info_outline_rounded),
-            OutlinedButton.icon(onPressed:_busy?null:_pickReceipt,icon:const Icon(Icons.add_photo_alternate_outlined),label:Text(_receipt==null?'انتخاب تصویر رسید':'تغییر تصویر رسید')),
-            if(_receipt!=null)...[
-              const SizedBox(height:8),
-              ClipRRect(borderRadius:BorderRadius.circular(14),child:Image.file(File(_receipt!.path),height:170,width:double.infinity,fit:BoxFit.contain)),
-              Text(_receipt!.name,style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted),maxLines:1,overflow:TextOverflow.ellipsis),
-            ],
-            const SizedBox(height:10),
-            SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy||_receipt==null?null:_submitReceipt,icon:_busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.cloud_upload_outlined),label:Text(_busy?'در حال ارسال امن رسید…':active?'ارسال رسید برای تمدید عضویت':'ارسال رسید برای بررسی مدیر'))),
-          ],
-          if(pending)_notice(c,'رسید شما ثبت شده و در انتظار بررسی مدیریت است. تا اعلام نتیجه، امکان ارسال رسید جدید وجود ندارد.',Icons.hourglass_top_rounded),
-          const SizedBox(height:8),
-          Text('فعال‌سازی پس از بررسی و تأیید رسید توسط مدیریت انجام می‌شود. ارسال رسید به‌تنهایی عضویت را فعال نمی‌کند.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.7)),
+          Text('پرداخت عضویت در صفحه رسمی استودیو و از طریق درگاه زیبال انجام می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.7)),
         ])),
         const SizedBox(height:14),
         _panel(c,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
