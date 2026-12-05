@@ -526,7 +526,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     final projects = _asMaps(_data['projects']);
     final names = {for (final p in projects) p['id'].toString(): (p['title'] ?? 'پروژه').toString()};
     return [
-      _heroCard(c, 'مرکز اسناد و مدارک', 'فایل‌ها و رسیدهای مرتبط با پروژه‌های حساب'),
+      _heroCard(c, 'مرکز اسناد و مدارک', 'فایل‌ها و اسناد مرتبط با پروژه‌های حساب'),
       const SizedBox(height: 14),
       if (_items.isEmpty) _empty('هنوز سندی برای این حساب ثبت نشده است.', c),
       ..._items.map((item) {
