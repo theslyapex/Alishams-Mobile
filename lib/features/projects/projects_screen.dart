@@ -9,7 +9,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/app_colors.dart';
-import '../web/in_app_web_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({super.key});
@@ -64,40 +63,32 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   Future<void> _payProject(Map<String,dynamic> project) async {
-    final session = Supabase.instance.client.auth.currentSession;
-    if (session == null) {
-      _message('برای پرداخت ابتدا وارد حساب کاربری شو.');
-      return;
-    }
+    final token = Supabase.instance.client.auth.currentSession?.accessToken;
+    final projectId = (project['id'] ?? '').toString();
+    if (token == null || token.isEmpty) { _message('برای پرداخت ابتدا وارد حساب کاربری شو.'); return; }
+    if (projectId.isEmpty) { _message('شناسه پروژه معتبر نیست.'); return; }
+    setState(() => _loading = true);
+    final client = HttpClient();
     try {
-      setState(() => _loading = true);
-      final http = HttpClient();
-      try {
-        final request = await http.postUrl(Uri.parse('https://api.alishams.ir/create.php'));
-        request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-        request.headers.set('apikey', 'sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB');
-        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${session.accessToken}');
-        request.headers.set('Origin', 'https://alishams.ir');
-        request.write(jsonEncode({'source_type': 'client_project', 'source_id': (project['id'] ?? '').toString()}));
-        final response = await request.close();
-        final raw = await response.transform(utf8.decoder).join();
-        final data = jsonDecode(raw);
-        if (response.statusCode < 200 || response.statusCode >= 300 || data is! Map || data['ok'] != true) {
-          throw Exception(data is Map ? (data['error'] ?? 'ساخت لینک پرداخت انجام نشد.').toString() : 'پاسخ درگاه معتبر نیست.');
-        }
-        final uri = Uri.tryParse((data['payment_url'] ?? '').toString());
-        if (uri == null || uri.scheme != 'https') throw Exception('لینک پرداخت زیبال معتبر نیست.');
-        if (!mounted) return;
-        setState(() => _loading = false);
-        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => InAppWebScreen(title: 'پرداخت امن زیبال', url: uri.toString())));
-        await _load();
-      } finally {
-        http.close(force: true);
-      }
+      final request = await client.postUrl(Uri.parse('https://api.alishams.ir/create.php'));
+      request.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
+      request.headers.set('apikey', 'sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB');
+      request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $token');
+      request.add(utf8.encode(jsonEncode({'source_type': 'client_project', 'source_id': projectId})));
+      final response = await request.close();
+      final raw = await utf8.decoder.bind(response).join();
+      final decoded = jsonDecode(raw);
+      final data = decoded is Map ? Map<String,dynamic>.from(decoded) : <String,dynamic>{};
+      final paymentUrl = Uri.tryParse((data['payment_url'] ?? '').toString());
+      if (response.statusCode < 200 || response.statusCode >= 300 || data['ok'] != true || paymentUrl == null || !paymentUrl.hasScheme) throw Exception(data['error']?.toString() ?? 'ایجاد پرداخت زیبال انجام نشد.');
+      final opened = await launchUrl(paymentUrl, mode: LaunchMode.externalApplication);
+      if (!opened) throw Exception('بازکردن درگاه پرداخت انجام نشد.');
+      if (mounted) _message('درگاه زیبال باز شد. پس از پرداخت به اپلیکیشن برگرد و وضعیت پروژه را تازه‌سازی کن.');
     } catch (e) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-      _message(e.toString().replaceFirst('Exception: ', ''));
+      if (mounted) _message(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      client.close(force: true);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -256,7 +247,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   Widget _projectCard(BuildContext context, AppColors c, Map<String,dynamic> p) {
     final id = (p['id'] ?? '').toString();
     final payments = _payments.where((x)=>x['project_id']==id).toList();
-    final files = _files.where((x)=>x['project_id']==id).toList();
+    final files = _files.where((x)=>x['project_id']==id && !((x['file_name']??'').toString().contains('رسید') || (x['description']??'').toString().contains('رسید پرداخت'))).toList();
     final history = _history.where((x)=>x['project_id']==id).toList();
     final total = (p['payable_amount'] as num?)?.toDouble() ?? ((p['total_price'] as num?)?.toDouble() ?? 0);
     final paid = (p['paid_amount'] as num?)?.toDouble() ?? 0;
@@ -329,7 +320,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ],
         if (files.isNotEmpty) ...[
           const SizedBox(height:14),
-          Text('فایل‌ها و اسناد',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          Text('فایل‌های پروژه',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
           const SizedBox(height:7),
           ...files.map((file) => _projectFileItem(context, c, file)),
         ],
@@ -339,15 +330,11 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             padding:const EdgeInsets.all(14),
             decoration:BoxDecoration(color:c.background,borderRadius:BorderRadius.circular(16),border:Border.all(color:c.line)),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('پرداخت آنلاین با زیبال',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+              Text('پرداخت آنلاین زیبال',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
               const SizedBox(height:7),
-              Text('برای تسویه مانده پروژه از درگاه امن زیبال استفاده کن. وضعیت پرداخت پس از بازگشت از درگاه به‌روزرسانی می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.8)),
-              const SizedBox(height:10),
-              SizedBox(width:double.infinity,child:FilledButton.icon(
-                onPressed:_loading?null:()=>_payProject(p),
-                icon:const Icon(Icons.lock_outline_rounded),
-                label:const Text('پرداخت آنلاین با زیبال'),
-              )),
+              Text('مانده پروژه را از طریق درگاه امن زیبال پرداخت کن. پس از تأیید خودکار تراکنش، وضعیت مالی پروژه به‌روزرسانی می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.8)),
+              const SizedBox(height:12),
+              SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_loading?null:()=>_payProject(p),icon:const Icon(Icons.lock_rounded),label:const Text('پرداخت آنلاین با زیبال'))),
             ]),
           ),
         ] else if (status!='cancelled') ...[
