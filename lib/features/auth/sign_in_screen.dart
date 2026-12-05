@@ -91,7 +91,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               ),
                               const SizedBox(height: 16),
                               Text(
-                                'ورود به علی‌شمس',
+                                'ورود به استودیو',
                                 style: Theme.of(context)
                                     .textTheme
                                     .headlineMedium
