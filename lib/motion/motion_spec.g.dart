@@ -23,6 +23,7 @@ const Map<String, MotionSpec> motionSpecs = <String, MotionSpec>{
   'forgot_password.content': MotionSpec(id: 'forgot_password.content', screen: 'forgot_password', role: MotionRole.follower, motion: MotionKind.fade, trigger: MotionTrigger.enter, duration: MotionDur.sm, curve: MotionCurveToken.out, stagger: true, group: 'content', replay: MotionReplay.oncePerSession, reduced: MotionReduced.settled),
   'forgot_password.action_1': MotionSpec(id: 'forgot_password.action_1', screen: 'forgot_password', role: MotionRole.control, motion: MotionKind.tint, trigger: MotionTrigger.tap, duration: MotionDur.xs, curve: MotionCurveToken.standard, reduced: MotionReduced.keepFeedback),
   'splash.hero': MotionSpec(id: 'splash.hero', screen: 'splash', role: MotionRole.lead, motion: MotionKind.settle, trigger: MotionTrigger.enter, duration: MotionDur.lg, spring: MotionSpringToken.springSmooth, group: 'arrival', replay: MotionReplay.oncePerVisit, reduced: MotionReduced.crossfade),
+  'splash.brand': MotionSpec(id: 'splash.brand', screen: 'splash', role: MotionRole.follower, motion: MotionKind.fade, trigger: MotionTrigger.enter, duration: MotionDur.sm, curve: MotionCurveToken.out, stagger: true, group: 'content', replay: MotionReplay.oncePerVisit, reduced: MotionReduced.settled),
   'splash.content': MotionSpec(id: 'splash.content', screen: 'splash', role: MotionRole.follower, motion: MotionKind.fade, trigger: MotionTrigger.enter, duration: MotionDur.sm, curve: MotionCurveToken.out, stagger: true, group: 'content', replay: MotionReplay.oncePerVisit, reduced: MotionReduced.settled),
 };
 
@@ -42,4 +43,5 @@ const Set<String> motionInCodeIds = <String>{
   'forgot_password.action_1',
   'splash.hero',
   'splash.content',
+  'splash.brand',
 };

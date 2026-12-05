@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/app_colors.dart';
 import 'order_create_screen.dart';
+import 'service_detail_screen.dart';
 import '../portfolio/portfolio_screen.dart';
 
 class WebsiteDesignScreen extends StatelessWidget {
@@ -42,12 +43,12 @@ class WebsiteDesignScreen extends StatelessWidget {
               _feature(context, c, Icons.palette_outlined, 'هویت بصری اختصاصی', 'هماهنگی رنگ، تایپوگرافی و اجزای رابط با هویت برند.'),
               _feature(context, c, Icons.code_rounded, 'پیاده‌سازی و تحویل', 'تعیین محدوده اجرا و خروجی‌ها پیش از آغاز پروژه.'),
               const SizedBox(height: 18),
-              _priceCard(context, c, 'طراحی وب‌سایت', '۵ تا ۱۰۰ میلیون تومان', 'بسته به امکانات، تعداد صفحات و حجم پروژه.'),
+              const ServicePricingCard(serviceName: 'طراحی وبسایت و قالب وبلاگ'),
               const SizedBox(height: 10),
-              _priceCard(context, c, 'طراحی قالب اختصاصی وبلاگ', '۶۵۰ هزار تومان', 'تعرفه درج‌شده در صفحه خدمت؛ جزئیات نهایی پیش از ثبت سفارش تأیید می‌شود.'),
+              const ServicePricingCard(serviceName: 'طراحی قالب اختصاصی وبلاگ'),
               const SizedBox(height: 10),
               Text(
-                'این مبالغ راهنمای اولیه و مطابق اطلاعات درج‌شده در وب‌سایت هستند؛ مبلغ نهایی پس از بررسی امکانات و محدوده پروژه تأیید می‌شود.',
+                'این تعرفه‌ها مستقیماً از همان منبع برآورد هوشمند دریافت می‌شوند؛ مبلغ نهایی پس از بررسی امکانات و محدوده پروژه تأیید می‌شود.',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(color: c.muted, height: 1.8),
               ),
               const SizedBox(height: 22),

@@ -59,6 +59,7 @@ kotlin {
 }
 
 dependencies {
+    implementation("com.github.cafebazaar.Poolakey:poolakey:2.3.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 

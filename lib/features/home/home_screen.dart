@@ -22,6 +22,8 @@ import '../support/support_center_screen.dart';
 import '../community/community_chat_screen.dart';
 import '../avangaar/avangaar_screen.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/icon8_glyph.dart';
+import '../explore/studio_explore_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -48,6 +50,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final pages = [
       _homeContent(context, c, userName, ref, currentUser?.id),
       const ServicesScreen(),
+      const StudioExploreScreen(),
       const OrdersScreen(),
       const AccountScreen(),
     ];
@@ -64,11 +67,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             backgroundColor: Colors.transparent,
             indicatorColor: c.primary.withValues(alpha: 0.28),
             onDestinationSelected: (index) => setState(() => _tab = index),
-            destinations: List.generate(4, (i) => NavigationDestination(
-              icon: SvgPicture.asset(_navAssets[i], width: 22, height: 22, colorFilter: ColorFilter.mode(c.muted, BlendMode.srcIn)),
-              selectedIcon: SvgPicture.asset(_navAssets[i], width: 22, height: 22, colorFilter: ColorFilter.mode(c.secondary, BlendMode.srcIn)),
-              label: ['خانه', 'خدمات', 'سفارش‌ها', 'حساب من'][i],
-            )),
+            destinations: List.generate(5, (i) {
+              if (i == 2) {
+                return NavigationDestination(
+                  icon: Icon8Glyph(name: 'toolbox', size: 22, color: c.muted, fallback: Icons.widgets_outlined),
+                  selectedIcon: Icon8Glyph(name: 'toolbox', size: 22, color: c.secondary, fallback: Icons.widgets_rounded),
+                  label: 'امکانات',
+                );
+              }
+              final assetIndex = i < 2 ? i : i - 1;
+              return NavigationDestination(
+                icon: SvgPicture.asset(_navAssets[assetIndex], width: 22, height: 22, colorFilter: ColorFilter.mode(c.muted, BlendMode.srcIn)),
+                selectedIcon: SvgPicture.asset(_navAssets[assetIndex], width: 22, height: 22, colorFilter: ColorFilter.mode(c.secondary, BlendMode.srcIn)),
+                label: ['خانه', 'خدمات', 'امکانات', 'سفارش‌ها', 'حساب من'][i],
+              );
+            }),
           ),
         ),
       ),
@@ -138,7 +151,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             const SizedBox(height: 26),
             InkWell(
-              onTap: () => setState(() => _tab = 2),
+              onTap: () => setState(() => _tab = 3),
               borderRadius: BorderRadius.circular(18),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
@@ -253,7 +266,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: SizedBox(
-        height: 258,
+        height: 280,
         child: DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: Colors.white.withValues(alpha: .14)),
@@ -325,7 +338,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             const Icon(Icons.auto_awesome, color: Color(0xFF58D9EE), size: 18),
                           ],
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         Text(
                           'ایده‌ات را\nبه تجربه‌ای دیجیتال تبدیل کن.',
                           textAlign: TextAlign.right,
@@ -335,7 +348,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 6),
                         Text(
                           'از طراحی وب‌سایت تا راهکارهای خلاقانه دیجیتال',
                           textAlign: TextAlign.right,
@@ -344,7 +357,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             height: 1.7,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 12),
                         Align(
                           alignment: Alignment.centerRight,
                           child: FilledButton.icon(

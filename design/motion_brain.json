@@ -472,12 +472,29 @@
           "purpose": "orientation",
           "reduced": "settled",
           "note": "DRAFT: wrap each row/card with MotionSlot(id, index: i)"
+        },
+        {
+          "id": "splash.brand",
+          "role": "FOLLOWER",
+          "name": "brand title",
+          "trigger": "enter",
+          "motion": "fade",
+          "duration": "sm",
+          "curve": "out",
+          "delay": "stagger",
+          "group": "content",
+          "items": 1,
+          "replay": "once_per_visit",
+          "purpose": "orientation",
+          "reduced": "settled",
+          "note": "Brand wordmark and studio title beneath the splash logo"
         }
       ],
       "states": {
         "enter": [
           "splash.hero",
-          "splash.content"
+          "splash.content",
+          "splash.brand"
         ],
         "loading": "n/a: DRAFT — no loading handling found in code; review",
         "empty": "still: DRAFT — empty state text appears without motion",
