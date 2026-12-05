@@ -51,6 +51,7 @@ final accountOverviewProvider = FutureProvider.family<AccountOverview, String>((
     plusSummary = 'عضویت پلاس فعال • تخفیف فعلی $discount٪$expiry';
   } else {
     plusSummary = 'عضویت پلاس در حال حاضر فعال نیست.';
+  }
 
   return AccountOverview(points: points, plusSummary: plusSummary);
 });
