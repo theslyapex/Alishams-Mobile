@@ -44,7 +44,7 @@
 					<key>UISceneStoryboardFile</key>
 					<string>Main</string>
 				  <key>NSPhotoLibraryUsageDescription</key>
-  <string>برای انتخاب تصویر رسید پرداخت عضویت پلاس+ به دسترسی گالری نیاز داریم.</string>
+  <string>برای انتخاب و تغییر تصویر نمایه حساب کاربری به دسترسی گالری نیاز داریم.</string>
 </dict>
 			</array>
 		</dict>
