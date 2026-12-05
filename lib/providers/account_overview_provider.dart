@@ -49,6 +49,9 @@ final accountOverviewProvider = FutureProvider.family<AccountOverview, String>((
       ? ''
       : ' • پایان اعتبار: ${endsAt.year}/${endsAt.month.toString().padLeft(2, '0')}/${endsAt.day.toString().padLeft(2, '0')}';
     plusSummary = 'عضویت پلاس فعال • تخفیف فعلی $discount٪$expiry';
+  } else if (plusData['purchase_history'] is List &&
+      (plusData['purchase_history'] as List).any((x) => x is Map && x['payment_provider'] == 'zibal' && x['payment_status'] == 'pending')) {
+    plusSummary = 'پرداخت آنلاین پلاس+ در انتظار تأیید تراکنش است.';
   } else {
     plusSummary = 'عضویت پلاس در حال حاضر فعال نیست.';
   }
