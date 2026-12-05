@@ -110,12 +110,7 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
             try {
               _data['plus'] = await _invoke('plus-membership', {'action': 'status'});
             } catch (_) {}
-            try {
-              final paymentData = await _invoke('bale-payment', {'action': 'list'});
-              _data['paymentIntents'] = paymentData['intents'] ?? [];
-            } catch (_) {
-              _data['paymentIntents'] = [];
-            }
+            _data['paymentIntents'] = _asMaps(_data['paymentIntents']);
             try {
               final careData = await _invoke('website-care-subscriptions', {'action': 'mine'});
               _data['websiteCareSubscriptions'] = careData['subscriptions'] ?? [];
@@ -218,12 +213,12 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
     if (manualPayment is Map &&
         !plusHistory.any((item) => item['id'] != null && item['id'].toString() == manualPayment['id']?.toString())) {
       rows.add({
-        'title': 'رسید پرداخت پلاس+',
+        'title': 'سابقه قدیمی پرداخت پلاس+',
         'source_id': manualPayment['id'],
         'amount': manualPayment['amount_toman'],
         'status': manualPayment['payment_status'] ?? 'pending',
         'date': manualPayment['created_at'],
-        'detail': manualPayment['admin_note'] ?? 'رسید ارسالی برای بررسی',
+        'detail': manualPayment['admin_note'] ?? 'سابقه پرداخت ثبت‌شده پیش از انتقال به درگاه زیبال',
       });
       if (manualPayment['id'] != null) representedSourceIds.add(manualPayment['id'].toString());
     }
