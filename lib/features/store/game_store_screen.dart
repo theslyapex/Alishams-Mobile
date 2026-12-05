@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../theme/app_colors.dart';
@@ -19,12 +18,10 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
   static const coinPacks = <int, int>{1000: 20000, 2500: 45000, 6000: 162000, 12000: 225000, 25000: 455000, 100000: 1500000};
   final name = TextEditingController();
   final phone = TextEditingController();
-  final transactionRef = TextEditingController();
   int? selected;
   String productType = 'coins';
   String paymentMethod = 'zibal';
   bool busy = false;
-  PlatformFile? receipt;
   String? notice;
   bool noticeError = false;
 
@@ -47,29 +44,10 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
   }
   @override
   void dispose() {
-    name.dispose(); phone.dispose(); transactionRef.dispose();
+    name.dispose(); phone.dispose();
     super.dispose();
   }
 
-  Future<PlatformFile?> pickReceipt() async {
-    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['jpg','jpeg','png','webp','pdf']);
-    if (file == null) return null;
-    final fileSize = file.lengthSync() ?? await file.length() ?? 0;
-    if (fileSize > 4 * 1024 * 1024) {
-      message('حجم رسید بیشتر از حد مجاز است.', error: true);
-      return null;
-    }
-    return file;
-  }
-  String mime(PlatformFile f) {
-    switch ((f.extension ?? '').toLowerCase()) {
-      case 'pdf': return 'application/pdf';
-      case 'png': return 'image/png';
-      case 'webp': return 'image/webp';
-      default: return 'image/jpeg';
-    }
-  }
-  Future<List<int>> bytes(PlatformFile f) => f.readAsBytes();
   Future<Map<String,dynamic>> post(String url, Map<String,dynamic> body) async {
     final session = Supabase.instance.client.auth.currentSession;
     if (session == null) throw Exception('برای ادامه ابتدا وارد حساب کاربری شو.');
@@ -182,26 +160,15 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
     final body = <String,dynamic>{
       'full_name':name.text.trim(),'email':user.email,'phone':phone.text.trim(),
       'product_type':productType,'coins':diamond ? 0 : selected,'diamonds':diamond ? 10 : 0,
-      'transaction_reference':transactionRef.text.trim(),'description':'','payment_method':paymentMethod,
+      'description':'','payment_method':'zibal',
     };
-    if (paymentMethod == 'card_transfer') {
-      if (receipt == null) throw Exception('فایل رسید را انتخاب کن.');
-      final fileBytes = await bytes(receipt!);
-      body['receipt_mime'] = mime(receipt!);
-      body['receipt_base64'] = base64Encode(fileBytes);
-    }
     final response = await client.functions.invoke('baladi-coin-order', headers: const {'Origin':'https://alishams.ir'}, body:body);
     final data = response.data;
     if (response.status < 200 || response.status >= 300 || data is! Map || data['ok'] != true) {
       throw Exception(data is Map ? (data['error'] ?? 'ثبت سفارش انجام نشد.').toString() : 'پاسخ سرویس معتبر نیست.');
     }
-    if (paymentMethod == 'zibal') {
-      await openZibal('baladi_coin_order', data['id'].toString());
-      message('درخواست ثبت شد. وضعیت پرداخت از حساب کاربری قابل پیگیری است.');
-    } else {
-      message('درخواست ثبت شد. کد پیگیری: ' + (data['request_code'] ?? '').toString() + '، مبلغ: ' + money(data['amount_toman'] ?? amount) + '.');
-      setState(() => receipt = null);
-    }
+    await openZibal('baladi_coin_order', data['id'].toString());
+    message('درخواست ثبت شد. وضعیت پرداخت از حساب کاربری قابل پیگیری است.');
   }
 
   Future<bool> vpnDetected() async {
@@ -282,12 +249,6 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         const SizedBox(height:8),
         methodTile(c,'zibal','پرداخت آنلاین با زیبال','درگاه امن و ثبت خودکار نتیجه',Icons.lock_outline),
         const SizedBox(height:8),
-        methodTile(c,'card_transfer','کارت‌به‌کارت و ارسال رسید','بارگذاری رسید و بررسی مدیریت',Icons.receipt_long_outlined),
-        if(paymentMethod=='card_transfer') ...[
-          const SizedBox(height:12),
-          input('شماره پیگیری تراکنش',transactionRef,c),
-          OutlinedButton.icon(onPressed:busy?null:()async{final f=await pickReceipt();if(f!=null)setState(()=>receipt=f);},icon:const Icon(Icons.attach_file),label:Text(receipt==null?'انتخاب فایل رسید':receipt!.name)),
-        ],
         const SizedBox(height:14),
         Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:c.surface,borderRadius:BorderRadius.circular(15),border:Border.all(color:c.line)),child:Row(children:[
           Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('مبلغ قابل پرداخت',style:TextStyle(color:c.muted,fontSize:11)),Text(selected==null && productType!='diamonds'?'بسته‌ای انتخاب نشده':money(amount),style:const TextStyle(color:Color(0xFFB8F36B),fontSize:17,fontWeight:FontWeight.w900))])),
@@ -295,7 +256,7 @@ class _GameStoreScreenState extends State<GameStoreScreen> {
         ])),
         if(notice!=null) Padding(padding:const EdgeInsets.only(top:12),child:Text(notice!,style:TextStyle(color:noticeError?c.danger:c.success,fontSize:11,height:1.7))),
         const SizedBox(height:14),
-        FilledButton.icon(onPressed:busy?null:submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline),label:Text(busy?'در حال ثبت سفارش…':paymentMethod=='cafebazaar'?'پرداخت با بازار':paymentMethod=='zibal'?'ثبت سفارش و پرداخت امن':'ثبت سفارش و ارسال رسید'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:const Color(0xFFB8F36B),foregroundColor:const Color(0xFF10170A))),
+        FilledButton.icon(onPressed:busy?null:submit,icon:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline),label:Text(busy?'در حال ثبت سفارش…':paymentMethod=='cafebazaar'?'پرداخت با بازار':'ثبت سفارش و پرداخت امن'),style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52),backgroundColor:const Color(0xFFB8F36B),foregroundColor:const Color(0xFF10170A))),
         const SizedBox(height:12),
         Text('قیمت نهایی و وضعیت پرداخت در سمت سرور اعتبارسنجی می‌شود.',textAlign:TextAlign.center,style:TextStyle(color:c.muted,fontSize:10)),
       ]))
