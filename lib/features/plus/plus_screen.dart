@@ -59,7 +59,7 @@ class _PlusScreenState extends State<PlusScreen> {
       else {message='برای خرید پلاس+ باید سطح ۳ حساب پس از بررسی مدیریت تأیید شده باشد.';}
       if(mounted)setState(()=>{_level3Approved=approved,_levelMessage=message});
     } catch(_){
-      if(mounted)setState(()=>{_level3Approved=false,_levelMessage='امکان بررسی سطح حساب وجود ندارد. برای جلوگیری از ثبت درخواست ناقص، ارسال رسید تا زمان تأیید سطح ۳ غیرفعال است.'});
+      if(mounted)setState(()=>{_level3Approved=false,_levelMessage='امکان بررسی سطح حساب وجود ندارد. خرید پلاس+ تا زمان تأیید سطح ۳ غیرفعال است.'});
     } finally {if(mounted)setState(()=>_levelLoading=false);}
   }
 
@@ -145,7 +145,7 @@ class _PlusScreenState extends State<PlusScreen> {
           Text('برای یک دوره ۳۰ روزه • بدون تمدید خودکار',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
           const SizedBox(height:14),
           SizedBox(width:double.infinity,child:FilledButton.icon(
-            onPressed:_busy||_levelLoading||!_level3Approved?_buyWithZibal:_buyWithZibal,
+            onPressed:_busy||_levelLoading||!_level3Approved?null:_buyWithZibal,
             icon:_busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline_rounded),
             label:Text(_busy?'در حال انتقال به درگاه…':'پرداخت آنلاین با زیبال'),
           )),
