@@ -110,6 +110,15 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const reward = PRODUCT_REWARDS[productId];
+    const { data: price, error: priceError } = await db
+      .from("baladi_bazaar_product_prices")
+      .select("amount_toman,currency_code")
+      .eq("product_id", productId)
+      .maybeSingle();
+    if (priceError) throw priceError;
+    if (!price || !(Number(price.amount_toman) > 0)) {
+      return out({ ok: false, error: "قیمت معتبر این محصول در کاتالوگ بازار ثبت نشده است." }, 503, origin);
+    }
     const coins = reward.coins;
     const diamonds = reward.diamonds;
 
@@ -126,6 +135,9 @@ Deno.serve(async (req: Request) => {
         product_id: productId,
         coins,
         diamonds,
+        amount_toman: Number(price.amount_toman),
+        price_currency_code: String(price.currency_code || "IRR"),
+        price_source: "bazaar_catalog",
         purchase_token: purchaseToken,
         order_id: String(body?.order_id || "").slice(0, 160),
         developer_payload: clientPayload,
@@ -145,6 +157,15 @@ Deno.serve(async (req: Request) => {
 
     if (purchase.user_id !== user.id || purchase.product_id !== productId || Number(purchase.coins) !== coins || Number(purchase.diamonds || 0) !== diamonds) {
       return out({ ok: false, error: "این توکن قبلاً به خرید دیگری اختصاص یافته است." }, 409, origin);
+    }
+
+    // A pending verification attempt can be safely enriched from the server-side Bazaar SKU catalog.
+    if (purchase.status !== "credited" && !Number(purchase.amount_toman || 0)) {
+      const priceUpdate = await db.from("baladi_bazaar_purchases")
+        .update({ amount_toman: Number(price.amount_toman), price_currency_code: String(price.currency_code || "IRR"), price_source: "bazaar_catalog" })
+        .eq("id", purchase.id);
+      if (priceUpdate.error) throw priceUpdate.error;
+      purchase.amount_toman = Number(price.amount_toman);
     }
 
     let validationResponse: Response;
