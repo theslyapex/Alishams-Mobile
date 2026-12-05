@@ -1,14 +1,15 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../theme/app_colors.dart';
+import '../web/in_app_web_screen.dart';
 
 class ProjectsScreen extends StatefulWidget {
   const ProjectsScreen({super.key});
@@ -62,27 +63,37 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
     }
   }
 
-  Future<void> _uploadReceipt(Map<String,dynamic> project) async {
-    final id = (project['id'] ?? '').toString();
+  Future<void> _payProject(Map<String,dynamic> project) async {
+    final session = Supabase.instance.client.auth.currentSession;
+    if (session == null) {
+      _message('برای پرداخت ابتدا وارد حساب کاربری شو.');
+      return;
+    }
     try {
-      final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85, maxWidth: 1800, maxHeight: 1800);
-      if (image == null || !mounted) return;
-      final bytes = await image.readAsBytes();
-      if (bytes.length > 5 * 1024 * 1024) {
-        _message('حجم تصویر باید حداکثر ۵ مگابایت باشد.');
-        return;
-      }
-      final ext = image.name.toLowerCase();
-      final mime = ext.endsWith('.png') ? 'image/png' : (ext.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
       setState(() => _loading = true);
-      final result = await _invoke('upload_payment_receipt', {
-        'project_id': id,
-        'mime_type': mime,
-        'image_base64': 'data:$mime;base64,${base64Encode(bytes)}',
-      });
-      if (!mounted) return;
-      _message(result['message']?.toString() ?? 'رسید برای بررسی ارسال شد.');
-      await _load();
+      final http = HttpClient();
+      try {
+        final request = await http.postUrl(Uri.parse('https://api.alishams.ir/create.php'));
+        request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
+        request.headers.set('apikey', 'sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB');
+        request.headers.set(HttpHeaders.authorizationHeader, 'Bearer ${session.accessToken}');
+        request.headers.set('Origin', 'https://alishams.ir');
+        request.write(jsonEncode({'source_type': 'client_project', 'source_id': (project['id'] ?? '').toString()}));
+        final response = await request.close();
+        final raw = await response.transform(utf8.decoder).join();
+        final data = jsonDecode(raw);
+        if (response.statusCode < 200 || response.statusCode >= 300 || data is! Map || data['ok'] != true) {
+          throw Exception(data is Map ? (data['error'] ?? 'ساخت لینک پرداخت انجام نشد.').toString() : 'پاسخ درگاه معتبر نیست.');
+        }
+        final uri = Uri.tryParse((data['payment_url'] ?? '').toString());
+        if (uri == null || uri.scheme != 'https') throw Exception('لینک پرداخت زیبال معتبر نیست.');
+        if (!mounted) return;
+        setState(() => _loading = false);
+        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => InAppWebScreen(title: 'پرداخت امن زیبال', url: uri.toString())));
+        await _load();
+      } finally {
+        http.close(force: true);
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
@@ -319,7 +330,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
         ],
         if (files.isNotEmpty) ...[
           const SizedBox(height:14),
-          Text('فایل‌ها و رسیدها',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+          Text('فایل‌ها و اسناد',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
           const SizedBox(height:7),
           ...files.map((file) => _projectFileItem(context, c, file)),
         ],
@@ -333,24 +344,15 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
             padding:const EdgeInsets.all(14),
             decoration:BoxDecoration(color:c.background,borderRadius:BorderRadius.circular(16),border:Border.all(color:c.line)),
             child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('پرداخت کارت‌به‌کارت',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
-              const SizedBox(height:8),
-              Text('شماره کارت',style:Theme.of(context).textTheme.labelSmall?.copyWith(color:c.muted)),
-              const SizedBox(height:4),
-              Row(children:[
-                const Expanded(child:Text('6219 8619 2709 9035',textDirection:ui.TextDirection.ltr,style:TextStyle(fontWeight:FontWeight.w800,letterSpacing:.5))),
-                IconButton(tooltip:'کپی شماره کارت',onPressed:()=>Clipboard.setData(const ClipboardData(text:'6219861927099035')).then((_){_message('شماره کارت کپی شد.');}),icon:const Icon(Icons.copy_rounded,size:18)),
-              ]),
-              Text('به نام: علی شمس الدینی',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
-              const SizedBox(height:8),
-              Text('پس از انتقال وجه، تصویر رسید را ارسال کن. پرداخت تا زمان بررسی مدیر به‌عنوان پرداخت تأییدشده محاسبه نمی‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.8)),
+              Text('پرداخت آنلاین با زیبال',style:Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight:FontWeight.w800)),
+              const SizedBox(height:7),
+              Text('برای تسویه مانده پروژه از درگاه امن زیبال استفاده کن. وضعیت پرداخت پس از بازگشت از درگاه به‌روزرسانی می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.8)),
               const SizedBox(height:10),
-              SizedBox(width:double.infinity,child:OutlinedButton.icon(
-                onPressed:()=>_uploadReceipt(p),
-                icon:const Icon(Icons.upload_file_rounded),
-                label:const Text('انتخاب و ارسال تصویر رسید'),
+              SizedBox(width:double.infinity,child:FilledButton.icon(
+                onPressed:_loading?null:()=>_payProject(p),
+                icon:const Icon(Icons.lock_outline_rounded),
+                label:const Text('پرداخت آنلاین با زیبال'),
               )),
-              Text('JPG، PNG یا WebP · حداکثر ۵ مگابایت',style:Theme.of(context).textTheme.labelSmall?.copyWith(color:c.muted)),
             ]),
           ),
         ] else if (status!='cancelled') ...[
