@@ -1,7 +1,9 @@
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../web/in_app_web_screen.dart';
 import '../../theme/app_colors.dart';
 
 class PlusScreen extends StatefulWidget {
@@ -50,8 +52,8 @@ class _PlusScreenState extends State<PlusScreen> {
       final status=data is Map ? (data['level3_status']??'').toString() : '';
       final approved=level==3&&status=='approved';
       String message;
-      if(approved){message='سطح ۳ حساب شما تأیید شده است؛ امکان خرید پلاس+ با درگاه زیبال فراهم است.';}
-      else if(status=='pending'){message='درخواست ارتقای سطح ۳ در انتظار بررسی مدیریت است.';}
+      if(approved){message='سطح ۳ حساب شما تأیید شده است؛ امکان پرداخت آنلاین فراهم است.';}
+      else if(status=='pending'){message='درخواست ارتقای سطح ۳ در انتظار بررسی مدیریت است. پس از تأیید می‌توانی آنلاین پرداخت کنی.';}
       else if(status=='rejected'){message='درخواست سطح ۳ تأیید نشده است. توضیح مدیریت را در پروفایل حساب بررسی کن.';}
       else if(level==0){message='ابتدا ایمیل حساب کاربری را تأیید کن تا به سطح ۱ برسی.';}
       else if(level==1){message='برای ارتقا به سطح ۲، حساب GitHub را از بخش «ارتقای سطح حساب» در پروفایل متصل و تأیید کن.';}
@@ -59,32 +61,30 @@ class _PlusScreenState extends State<PlusScreen> {
       else {message='برای خرید پلاس+ باید سطح ۳ حساب پس از بررسی مدیریت تأیید شده باشد.';}
       if(mounted)setState(()=>{_level3Approved=approved,_levelMessage=message});
     } catch(_){
-      if(mounted)setState(()=>{_level3Approved=false,_levelMessage='امکان بررسی سطح حساب وجود ندارد. خرید پلاس+ تا زمان تأیید سطح ۳ غیرفعال است.'});
+      if(mounted)setState(()=>{_level3Approved=false,_levelMessage='امکان بررسی سطح حساب وجود ندارد. برای جلوگیری از ثبت درخواست ناقص، پرداخت آنلاین تا زمان تأیید سطح ۳ غیرفعال است.'});
     } finally {if(mounted)setState(()=>_levelLoading=false);}
   }
 
-  Future<void> _buyWithZibal() async {
-    if (_busy || _levelLoading || !_level3Approved) return;
-    if (Supabase.instance.client.auth.currentUser == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('برای خرید پلاس+ ابتدا وارد حساب کاربری شو.')));
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const InAppWebScreen(
-          title: 'خرید پلاس+ با زیبال',
-          url: 'https://alishams.ir/plus',
-        ),
-      ));
-      await _load();
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
-      );
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+  Future<void> _payPlus() async {
+    if (!_level3Approved) { if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('برای خرید پلاس+ باید سطح ۳ حساب تأیید شده باشد.'))); return; }
+    final token=Supabase.instance.client.auth.currentSession?.accessToken;
+    if(token==null||token.isEmpty){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('برای پرداخت ابتدا وارد حساب کاربری شو.')));return;}
+    setState(()=>_busy=true);
+    final client=HttpClient();
+    try{
+      final request=await client.postUrl(Uri.parse('https://api.alishams.ir/create.php'));
+      request.headers.set(HttpHeaders.contentTypeHeader,'application/json; charset=utf-8');
+      request.headers.set('apikey','sb_publishable_UW2Wzzp8Y-KKd82nZHQUKA_RGl876RB');
+      request.headers.set(HttpHeaders.authorizationHeader,'Bearer $token');
+      request.add(utf8.encode(jsonEncode({'source_type':'plus_purchase'})));
+      final response=await request.close(),raw=await utf8.decoder.bind(response).join();
+      final decoded=jsonDecode(raw),data=decoded is Map?Map<String,dynamic>.from(decoded):<String,dynamic>{};
+      final paymentUrl=Uri.tryParse((data['payment_url']??'').toString());
+      if(response.statusCode<200||response.statusCode>=300||data['ok']!=true||paymentUrl==null||!paymentUrl.hasScheme)throw Exception(data['error']?.toString()??'ایجاد پرداخت زیبال انجام نشد.');
+      if(!await launchUrl(paymentUrl,mode:LaunchMode.externalApplication))throw Exception('بازکردن درگاه پرداخت انجام نشد.');
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('درگاه زیبال باز شد. پس از پرداخت به اپلیکیشن برگرد و وضعیت عضویت را تازه‌سازی کن.')));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString().replaceFirst('Exception: ',''))));}
+    finally{client.close(force:true);if(mounted)setState(()=>_busy=false);}
   }
 
   Future<void> _submitDomain() async {
@@ -121,11 +121,14 @@ class _PlusScreenState extends State<PlusScreen> {
     final m=_data?['membership'] as Map?;
     final active=m?['is_active']==true;
     final end=DateTime.tryParse((m?['ends_at']??'').toString())?.toLocal();
-    final history=(_data?['purchase_history'] as List? ?? const []);
+    final history=(_data?['purchase_history'] as List? ?? const []).where((x)=>x is Map&&x['payment_provider']=='zibal').toList();
     final reels=(_data?['reels'] as List? ?? const []);
     final domains=(_data?['domains'] as List? ?? const []);
     final reelUsed=(_data?['reel_quota_used'] as num?)?.toInt()??0;
     final reelLimit=(_data?['reel_quota_limit'] as num?)?.toInt()??30;
+    final latest=history.isNotEmpty?history.first as Map:null;
+    final pending=latest?['payment_status']=='pending';
+    final failed=latest?['payment_status']=='failed';
     return Directionality(textDirection:TextDirection.rtl,child:Scaffold(
       backgroundColor:c.background,
       appBar:AppBar(title:const Text('عضویت پلاس+'),actions:[IconButton(onPressed:_load,icon:const Icon(Icons.refresh_rounded))]),
@@ -134,7 +137,7 @@ class _PlusScreenState extends State<PlusScreen> {
         _panel(c,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Row(children:[Icon(Icons.workspace_premium_rounded,color:c.tertiary,size:32),const SizedBox(width:10),Expanded(child:Text(active?'عضویت پلاس فعال است':'عضویت پلاس فعال نیست',style:Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight:FontWeight.w800)))]),
           const SizedBox(height:12),
-          Text(active?'مزایای عضویت برای این حساب فعال است.':'برای خرید یا تمدید عضویت از درگاه آنلاین زیبال استفاده کن.',style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:c.muted,height:1.7)),
+          Text(active?'مزایای عضویت برای این حساب فعال است.':'عضویت با پرداخت آنلاین از طریق زیبال فعال می‌شود.',style:Theme.of(context).textTheme.bodyMedium?.copyWith(color:c.muted,height:1.7)),
           if(active)...[const SizedBox(height:12),_line('درصد تخفیف فعلی','${m?['discount_percent']??10}٪',c),_line('تعداد استفاده از تخفیف','${m?['discount_use_count']??0}',c),_line('پایان اعتبار',end==null?'ثبت نشده':'${end.year}/${end.month.toString().padLeft(2,'0')}/${end.day.toString().padLeft(2,'0')}',c),_line('سهمیه درخواست بازدید','${reelUsed} از ${reelLimit} درخواست در این دوره',c)],
         ])),
         const SizedBox(height:14),
@@ -143,16 +146,17 @@ class _PlusScreenState extends State<PlusScreen> {
           const SizedBox(height:8),
           Text('۲٬۸۹۰٬۰۰۰ تومان',style:Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight:FontWeight.w900,color:c.secondary)),
           Text('برای یک دوره ۳۰ روزه • بدون تمدید خودکار',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted)),
-          const SizedBox(height:14),
-          SizedBox(width:double.infinity,child:FilledButton.icon(
-            onPressed:_busy||_levelLoading||!_level3Approved?null:_buyWithZibal,
-            icon:_busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_outline_rounded),
-            label:Text(_busy?'در حال انتقال به درگاه…':'پرداخت آنلاین با زیبال'),
-          )),
-          const SizedBox(height:12),
+          const SizedBox(height:16),
+          const SizedBox(height:16),
           if(_levelLoading)const LinearProgressIndicator(),
           if(!_levelLoading&&!_level3Approved)_notice(c,_levelMessage??'برای خرید پلاس+ سطح ۳ حساب لازم است.',Icons.lock_outline_rounded),
-          Text('پرداخت عضویت در صفحه رسمی استودیو و از طریق درگاه زیبال انجام می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.7)),
+          if(_level3Approved&&!pending)...[
+            SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:_busy?null:_payPlus,icon:_busy?const SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.lock_rounded),label:Text(_busy?'در حال ایجاد پرداخت…':'پرداخت آنلاین با زیبال'))),
+            const SizedBox(height:8),
+            Text('پس از پرداخت موفق، عضویت به‌صورت خودکار فعال می‌شود.',style:Theme.of(context).textTheme.bodySmall?.copyWith(color:c.muted,height:1.7)),
+          ],
+          if(pending)_notice(c,'یک تراکنش زیبال برای عضویت ثبت شده است. ابتدا وضعیت همان تراکنش را بررسی کن و سپس در صورت نیاز دوباره اقدام کن.',Icons.hourglass_top_rounded),
+          if(failed)_notice(c,'آخرین پرداخت زیبال ناموفق بوده است. پس از بررسی وضعیت تراکنش می‌توانی دوباره پرداخت کنی.',Icons.info_outline_rounded),
         ])),
         const SizedBox(height:14),
         _panel(c,Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
