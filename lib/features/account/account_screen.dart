@@ -167,7 +167,7 @@ class _AccountScreenState extends ConsumerState<AccountScreen> {
                     const SizedBox(height: 9),
                     _menuTile(context, c, Icons.receipt_long_rounded, 'سفارش‌های من', 'مشاهده وضعیت، پیشنهاد مالی و روند سفارش‌ها', onTap: () { if (user == null) { _message(context, 'ابتدا وارد حساب شوید.'); } else { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const OrdersScreen())); } }),
                     const SizedBox(height: 9),
-                    _menuTile(context, c, Icons.folder_copy_outlined, 'پروژه‌ها و پرداخت‌ها', 'پیگیری پروژه‌ها، مشاهده مانده و ارسال رسید پرداخت', onTap: () { if (user == null) { _message(context, 'ابتدا وارد حساب شوید.'); } else { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProjectsScreen())); } }, accent: c.tertiary),
+                    _menuTile(context, c, Icons.folder_copy_outlined, 'پروژه‌ها و پرداخت‌ها', 'پیگیری پروژه‌ها، مشاهده مانده و پرداخت آنلاین با زیبال', onTap: () { if (user == null) { _message(context, 'ابتدا وارد حساب شوید.'); } else { Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProjectsScreen())); } }, accent: c.tertiary),
                     const SizedBox(height: 24),
                     _sectionTitle(context, 'امکانات و سوابق حساب'),
                     const SizedBox(height: 10),
