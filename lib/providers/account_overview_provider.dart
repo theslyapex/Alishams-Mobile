@@ -49,12 +49,8 @@ final accountOverviewProvider = FutureProvider.family<AccountOverview, String>((
       ? ''
       : ' • پایان اعتبار: ${endsAt.year}/${endsAt.month.toString().padLeft(2, '0')}/${endsAt.day.toString().padLeft(2, '0')}';
     plusSummary = 'عضویت پلاس فعال • تخفیف فعلی $discount٪$expiry';
-  } else if (plusData['latest_manual_payment'] is Map &&
-      (plusData['latest_manual_payment'] as Map)['payment_status'] == 'pending') {
-    plusSummary = 'رسید پلاس ثبت شده و در انتظار بررسی مدیریت است.';
   } else {
     plusSummary = 'عضویت پلاس در حال حاضر فعال نیست.';
-  }
 
   return AccountOverview(points: points, plusSummary: plusSummary);
 });
