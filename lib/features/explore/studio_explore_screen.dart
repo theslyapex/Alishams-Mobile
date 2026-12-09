@@ -4,7 +4,6 @@ import '../../theme/app_colors.dart';
 import '../../widgets/icon8_glyph.dart';
 import '../ai/alishams_ai_screen.dart';
 import '../web/in_app_web_screen.dart';
-import '../store/game_store_screen.dart';
 
 class StudioExploreScreen extends StatefulWidget {
   const StudioExploreScreen({super.key});
@@ -26,7 +25,6 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
 
   static const _games = <_StudioLink>[
     _StudioLink('بازی بلدی؟', 'معرفی بازی واژه‌سازی فارسی', 'case-studies/baladi.html', 'game-controller', Icons.sports_esports_rounded, Color(0xFFB8F36B), 'بازی اندرویدی'),
-    _StudioLink('سکه و الماس بلدی؟', 'بسته‌های شارژ و خرید اعتبار بازی', 'game-coins.html', 'coins', Icons.monetization_on_outlined, Color(0xFFFFC65C), 'فروشگاه بازی'),
   ];
 
   static const _studio = <_StudioLink>[
@@ -41,14 +39,6 @@ class _StudioExploreScreenState extends State<StudioExploreScreen> {
   }
 
   void _open(_StudioLink item) {
-    if (item.path == 'game-coins.html') {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const GameStoreScreen(),
-        ),
-      );
-      return;
-    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => InAppWebScreen(
