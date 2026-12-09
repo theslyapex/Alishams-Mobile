@@ -518,7 +518,6 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
       if (_items.isEmpty) _empty('هنوز تراکنش یا درخواست مالی برای این حساب ثبت نشده است.', c),
       ..._items.map((item) => _recordCard(c, item['title']?.toString() ?? 'تراکنش', item['detail']?.toString() ?? '', item['amount'] == null ? '' : '${_fa(item['amount'])} تومان', _status(item['status']), _date(item['date']))),
       const SizedBox(height: 16),
-      _actionButton(c, 'خرید سکه و الماس بلدی؟', () => _openWeb('فروشگاه بلدی؟', 'game-coins.html')),
     ];
   }
 
@@ -712,7 +711,6 @@ class _AccountModulesScreenState extends State<AccountModulesScreen> {
         return _recordCard(c, title, item['level_number'] == null ? '' : 'مرحله ${_fa(item['level_number'])}', amount, delta >= 0 ? 'افزایش موجودی' : 'کاهش موجودی', _date(item['created_at']));
       }),
       const SizedBox(height: 12),
-      _actionButton(c, 'خرید سکه و الماس', () => _openWeb('فروشگاه سکه بلدی؟', 'game-coins.html')),
     ];
   }
 
